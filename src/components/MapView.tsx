@@ -45,8 +45,9 @@ export const MapView: React.FC<MapViewProps> = ({
     ensurePmtilesProtocol();
     if (!mapContainer.current) return;
 
-    // Czysty, profesjonalny jasny styl OpenFreeMap Positron (bez trybu nocnego)
-    const styleUrl = 'https://tiles.openfreemap.org/styles/positron';
+    // W 100% polskojęzyczny styl OpenFreeMap Positron (wszystkie napisy w języku polskim)
+    const baseUrl = import.meta.env.BASE_URL || '/';
+    const styleUrl = `${baseUrl}style/positron-pl.json`;
 
     const map = new maplibregl.Map({
       container: mapContainer.current,
@@ -59,12 +60,44 @@ export const MapView: React.FC<MapViewProps> = ({
         [13.5, 48.5],
         [24.8, 55.2],
       ],
-      attributionControl: { compact: true },
+      attributionControl: false,
     });
 
-    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'bottom-right');
+    const navControl = new maplibregl.NavigationControl({ showCompass: true });
+    map.addControl(navControl, 'bottom-right');
+
+    const attribControl = new maplibregl.AttributionControl({
+      compact: true,
+    });
+    map.addControl(attribControl, 'bottom-right');
+
+    // Spolszczenie etykiet dostępności i podpowiedzi przycisków kontrolnych MapLibre
+    const localizeControls = () => {
+      if (!mapContainer.current) return;
+      const zoomIn = mapContainer.current.querySelector('.maplibregl-ctrl-zoom-in');
+      if (zoomIn) {
+        zoomIn.setAttribute('aria-label', 'Przybliż mapę');
+        zoomIn.setAttribute('title', 'Przybliż mapę');
+      }
+      const zoomOut = mapContainer.current.querySelector('.maplibregl-ctrl-zoom-out');
+      if (zoomOut) {
+        zoomOut.setAttribute('aria-label', 'Oddal mapę');
+        zoomOut.setAttribute('title', 'Oddal mapę');
+      }
+      const compass = mapContainer.current.querySelector('.maplibregl-ctrl-compass');
+      if (compass) {
+        compass.setAttribute('aria-label', 'Zresetuj obrót na północ');
+        compass.setAttribute('title', 'Zresetuj obrót na północ');
+      }
+      const attribBtn = mapContainer.current.querySelector('.maplibregl-ctrl-attrib-button');
+      if (attribBtn) {
+        attribBtn.setAttribute('aria-label', 'Pokaż licencje i autorów');
+        attribBtn.setAttribute('title', 'Prawa autorskie');
+      }
+    };
 
     map.on('load', () => {
+      localizeControls();
       setMapLoaded(true);
       map.resize();
     });
