@@ -1,0 +1,237 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Search, MapPin, Crosshair, X, Loader2, Sparkles } from 'lucide-react';
+import { searchAddressPhoton, GeocodingResult } from '../services/geocoding';
+import { ParcelPoint, CARRIER_CONFIG } from '../types/parcel';
+
+interface SearchBarProps {
+  onSelectCoordinates: (lat: number, lng: number, label: string) => void;
+  onLocateUser: () => void;
+  isLocating: boolean;
+  points: ParcelPoint[];
+  onSelectPoint: (point: ParcelPoint) => void;
+}
+
+export const SearchBar: React.FC<SearchBarProps> = ({
+  onSelectCoordinates,
+  onLocateUser,
+  isLocating,
+  points,
+  onSelectPoint,
+}) => {
+  const [query, setQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<GeocodingResult[]>([]);
+  const [matchingPoints, setMatchingPoints] = useState<ParcelPoint[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Zamykanie listy podpowiedzi po kliknięciu poza komponent
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Wyszukiwanie z debounce 350ms
+  useEffect(() => {
+    const clean = query.trim();
+    if (clean.length < 2) {
+      setSuggestions([]);
+      setMatchingPoints([]);
+      setIsOpen(false);
+      return;
+    }
+
+    // 1. Natychmiastowe dopasowanie lokalne punktów po kodzie lub nazwie
+    const lower = clean.toLowerCase();
+    const localMatches = points
+      .filter((p) => {
+        const codeMatch = p.code.toLowerCase().includes(lower);
+        const nameMatch = p.name.toLowerCase().includes(lower);
+        const postMatch = p.postalCode.includes(clean);
+        return codeMatch || nameMatch || postMatch;
+      })
+      .slice(0, 4);
+
+    setMatchingPoints(localMatches);
+    if (localMatches.length > 0) {
+      setIsOpen(true);
+    }
+
+    // 2. Wyszukiwanie adresowe z debounce
+    setIsLoading(true);
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    const timer = setTimeout(async () => {
+      try {
+        const results = await searchAddressPhoton(clean, controller.signal);
+        setSuggestions(results);
+        setIsOpen(results.length > 0 || localMatches.length > 0);
+      } catch {
+        // Ignoruj błąd przerwania
+      } finally {
+        setIsLoading(false);
+      }
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, points]);
+
+  const handleSelectSuggestion = (item: GeocodingResult) => {
+    onSelectCoordinates(item.lat, item.lng, item.title);
+    setQuery(item.title);
+    setIsOpen(false);
+  };
+
+  const handleSelectPointMatch = (point: ParcelPoint) => {
+    onSelectPoint(point);
+    setQuery(`${point.code} (${point.name})`);
+    setIsOpen(false);
+  };
+
+  return (
+    <div ref={containerRef} className="relative w-full">
+      <div className="relative flex items-center bg-white rounded-xl shadow-xs border border-slate-200/90 hover:border-slate-300 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-400/20 transition-all">
+        <div className="pl-3.5 text-slate-400 shrink-0">
+          {isLoading ? (
+            <Loader2 className="w-4 h-4 animate-spin text-amber-500" />
+          ) : (
+            <Search className="w-4 h-4" />
+          )}
+        </div>
+
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onFocus={() => {
+            if (suggestions.length > 0 || matchingPoints.length > 0) setIsOpen(true);
+          }}
+          placeholder="Wpisz miasto, adres lub kod..."
+          aria-label="Wyszukaj punkt, adres lub miasto w Polsce"
+          className="w-full py-2.5 pl-2.5 pr-20 text-sm bg-transparent outline-none text-slate-900 placeholder:text-slate-400"
+        />
+
+        <div className="absolute right-1.5 flex items-center gap-1">
+          {query && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                setSuggestions([]);
+                setMatchingPoints([]);
+                setIsOpen(false);
+              }}
+              aria-label="Wyczyść zapytanie"
+              className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors touch-target flex items-center justify-center"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+
+          {/* Przycisk GPS: Moja lokalizacja z eleganckim, zintegrowanym wyglądem */}
+          <button
+            type="button"
+            onClick={onLocateUser}
+            disabled={isLocating}
+            aria-label="Moja lokalizacja (GPS)"
+            title="Znajdź punkty w mojej lokalizacji (GPS)"
+            className={`p-1.5 px-2 rounded-lg transition-all touch-target flex items-center gap-1 border ${
+              isLocating
+                ? 'bg-amber-100 text-amber-700 border-amber-300 animate-pulse'
+                : 'bg-slate-50 hover:bg-amber-50 text-slate-700 hover:text-amber-800 border-slate-200/90 shadow-2xs'
+            }`}
+          >
+            {isLocating ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />
+            ) : (
+              <Crosshair className="w-3.5 h-3.5 text-amber-600" />
+            )}
+            <span className="text-[11px] font-semibold hidden sm:inline text-slate-700">GPS</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Menu podpowiedzi wyszukiwania */}
+      {isOpen && (
+        <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150 max-h-[70dvh] overflow-y-auto">
+          {/* Dopasowania bezpośrednie kodów punktów */}
+          {matchingPoints.length > 0 && (
+            <div className="p-2 border-b border-slate-100 bg-amber-50/40">
+              <div className="text-[11px] font-bold text-amber-900 px-3 py-1 flex items-center gap-1.5 uppercase tracking-wider">
+                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                Znalezione punkty paczkowe:
+              </div>
+              {matchingPoints.map((point) => {
+                const conf = CARRIER_CONFIG[point.carrier];
+                return (
+                  <button
+                    key={point.id}
+                    type="button"
+                    onClick={() => handleSelectPointMatch(point)}
+                    className="w-full px-3 py-2 text-left rounded-xl hover:bg-white transition-colors flex items-center justify-between gap-2 group"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${conf.badgeBg}`}>
+                          {conf.shortName}
+                        </span>
+                        <span className="font-mono text-xs font-bold text-slate-900 group-hover:text-amber-600">
+                          {point.code}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-600 truncate mt-0.5">
+                        {point.name} • {point.city}, {point.street}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Podpowiedzi adresowe z Photona */}
+          {suggestions.length > 0 && (
+            <div className="p-2">
+              <div className="text-[11px] font-bold text-slate-400 px-3 py-1 uppercase tracking-wider">
+                Adresy i miejscowości (Polska):
+              </div>
+              {suggestions.map((item, idx) => (
+                <button
+                  key={`${item.lat}_${item.lng}_${idx}`}
+                  type="button"
+                  onClick={() => handleSelectSuggestion(item)}
+                  className="w-full px-3 py-2.5 text-left rounded-xl hover:bg-slate-50 transition-colors flex items-center gap-3 group"
+                >
+                  <MapPin className="w-4 h-4 text-slate-400 group-hover:text-rose-500 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-slate-900 truncate group-hover:text-amber-600">
+                      {item.title}
+                    </div>
+                    {item.subtitle && (
+                      <div className="text-xs text-slate-500 truncate">
+                        {item.subtitle}
+                      </div>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

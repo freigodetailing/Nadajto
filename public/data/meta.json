@@ -1,0 +1,25 @@
+{
+  "updatedAt": "2026-11-20T15:56:52.275Z",
+  "totalPoints": 1018,
+  "carrierCounts": {
+    "inpost": 1006,
+    "dpd": 3,
+    "dhl": 3,
+    "gls": 3,
+    "poczta": 3
+  },
+  "sources": {
+    "inpost": "official_api",
+    "gls": "official_api",
+    "dhl": "hybrid",
+    "dpd": "hybrid",
+    "poczta": "hybrid"
+  },
+  "bounds": [
+    14.12,
+    49,
+    24.15,
+    54.84
+  ],
+  "tileCount": 6
+}

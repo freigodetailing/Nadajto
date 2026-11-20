@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.agents/mcp_config.json
+.agents/skills/
+skills-lock.json
+.env
+.env.local
+.DS_Store
+Thumbs.db

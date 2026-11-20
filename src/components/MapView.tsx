@@ -1,0 +1,249 @@
+import React, { useEffect, useRef, useState } from 'react';
+import * as maplibregl from 'maplibre-gl';
+import { setWorkerUrl } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import { Protocol } from 'pmtiles';
+import { ParcelPoint, CARRIER_CONFIG } from '../types/parcel';
+
+// Konfiguracja workera MapLibre v6 dla bundlera Vite
+setWorkerUrl(workerUrl);
+
+let protocolRegistered = false;
+function ensurePmtilesProtocol() {
+  if (!protocolRegistered) {
+    const protocol = new Protocol();
+    maplibregl.addProtocol('pmtiles', protocol.tile);
+    protocolRegistered = true;
+  }
+}
+
+interface MapViewProps {
+  points: ParcelPoint[];
+  selectedPoint: ParcelPoint | null;
+  onSelectPoint: (point: ParcelPoint) => void;
+  userLocation: { lat: number; lng: number } | null;
+  isDarkMode?: boolean;
+  leftPadding?: number;
+  bottomPadding?: number;
+}
+
+export const MapView: React.FC<MapViewProps> = ({
+  points,
+  selectedPoint,
+  onSelectPoint,
+  userLocation,
+  isDarkMode = false,
+  leftPadding = 0,
+  bottomPadding = 0,
+}) => {
+  const mapContainer = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const [mapLoaded, setMapLoaded] = useState(false);
+
+  useEffect(() => {
+    ensurePmtilesProtocol();
+    if (!mapContainer.current) return;
+
+    const styleUrl = isDarkMode
+      ? 'https://tiles.openfreemap.org/styles/dark'
+      : 'https://tiles.openfreemap.org/styles/positron';
+
+    const map = new maplibregl.Map({
+      container: mapContainer.current,
+      style: styleUrl,
+      center: [19.1451, 51.9194],
+      zoom: 6,
+      minZoom: 5,
+      maxZoom: 19,
+      maxBounds: [
+        [13.5, 48.5],
+        [24.8, 55.2],
+      ],
+      attributionControl: { compact: true },
+    });
+
+    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'bottom-right');
+
+    map.on('load', () => {
+      setMapLoaded(true);
+      map.resize();
+    });
+
+    mapRef.current = map;
+
+    const resizeObserver = new ResizeObserver(() => {
+      map.resize();
+    });
+    resizeObserver.observe(mapContainer.current);
+
+    return () => {
+      resizeObserver.disconnect();
+      map.remove();
+    };
+  }, [isDarkMode]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+
+    const geojsonData: GeoJSON.FeatureCollection = {
+      type: 'FeatureCollection',
+      features: points.map((p) => ({
+        type: 'Feature',
+        geometry: {
+          type: 'Point',
+          coordinates: [p.lng, p.lat],
+        },
+        properties: {
+          id: p.id,
+          code: p.code,
+          carrier: p.carrier,
+          kind: p.kind,
+          name: p.name,
+          street: p.street,
+          city: p.city,
+          color: CARRIER_CONFIG[p.carrier].brandColor,
+          textColor: CARRIER_CONFIG[p.carrier].textColor,
+        },
+      })),
+    };
+
+    if (map.getSource('parcel-points')) {
+      (map.getSource('parcel-points') as maplibregl.GeoJSONSource).setData(geojsonData);
+    } else {
+      map.addSource('parcel-points', {
+        type: 'geojson',
+        data: geojsonData,
+        cluster: true,
+        clusterMaxZoom: 13,
+        clusterRadius: 45,
+      });
+
+      map.addLayer({
+        id: 'clusters',
+        type: 'circle',
+        source: 'parcel-points',
+        filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': [
+            'step',
+            ['get', 'point_count'],
+            '#F59E0B',
+            10,
+            '#EA580C',
+            30,
+            '#DC2626',
+            100,
+            '#7C3AED',
+          ],
+          'circle-radius': ['step', ['get', 'point_count'], 18, 10, 24, 50, 30],
+          'circle-stroke-width': 3,
+          'circle-stroke-color': '#ffffff',
+          'circle-opacity': 0.9,
+        },
+      });
+
+      map.addLayer({
+        id: 'cluster-count',
+        type: 'symbol',
+        source: 'parcel-points',
+        filter: ['has', 'point_count'],
+        layout: {
+          'text-field': '{point_count_abbreviated}',
+          'text-font': ['Noto Sans Regular'],
+          'text-size': 13,
+        },
+        paint: {
+          'text-color': '#ffffff',
+        },
+      });
+
+      map.addLayer({
+        id: 'unclustered-point',
+        type: 'circle',
+        source: 'parcel-points',
+        filter: ['!', ['has', 'point_count']],
+        paint: {
+          'circle-color': ['get', 'color'],
+          'circle-radius': 8,
+          'circle-stroke-width': 2.5,
+          'circle-stroke-color': '#ffffff',
+        },
+      });
+
+      map.on('click', 'clusters', (e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
+        const features = map.queryRenderedFeatures(e.point, { layers: ['clusters'] });
+        const clusterId = features[0]?.properties?.cluster_id;
+        const source = map.getSource('parcel-points') as maplibregl.GeoJSONSource;
+
+        source.getClusterExpansionZoom(clusterId).then((zoom: number) => {
+          const coordinates = (features[0].geometry as GeoJSON.Point).coordinates;
+          map.easeTo({
+            center: [coordinates[0], coordinates[1]],
+            zoom: zoom || map.getZoom() + 2,
+            padding: { left: leftPadding, bottom: bottomPadding },
+          });
+        });
+      });
+
+      map.on('click', 'unclustered-point', (e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
+        if (!e.features || e.features.length === 0) return;
+        const pointId = e.features[0].properties?.id;
+        const target = points.find((p) => p.id === pointId);
+        if (target) {
+          onSelectPoint(target);
+        }
+      });
+
+      map.on('mouseenter', 'clusters', () => (map.getCanvas().style.cursor = 'pointer'));
+      map.on('mouseleave', 'clusters', () => (map.getCanvas().style.cursor = ''));
+      map.on('mouseenter', 'unclustered-point', () => (map.getCanvas().style.cursor = 'pointer'));
+      map.on('mouseleave', 'unclustered-point', () => (map.getCanvas().style.cursor = ''));
+    }
+  }, [points, mapLoaded, onSelectPoint, leftPadding, bottomPadding]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !selectedPoint) return;
+
+    map.flyTo({
+      center: [selectedPoint.lng, selectedPoint.lat],
+      zoom: 16,
+      padding: {
+        left: leftPadding,
+        bottom: bottomPadding,
+        top: 30,
+        right: 30,
+      },
+      duration: 1200,
+    });
+  }, [selectedPoint, leftPadding, bottomPadding]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (userLocation) {
+      if (!userMarkerRef.current) {
+        const el = document.createElement('div');
+        el.className = 'w-5 h-5 bg-blue-600 rounded-full border-2 border-white shadow-lg animate-gps-pulse';
+        userMarkerRef.current = new maplibregl.Marker({ element: el })
+          .setLngLat([userLocation.lng, userLocation.lat])
+          .addTo(map);
+      } else {
+        userMarkerRef.current.setLngLat([userLocation.lng, userLocation.lat]);
+      }
+    } else if (userMarkerRef.current) {
+      userMarkerRef.current.remove();
+      userMarkerRef.current = null;
+    }
+  }, [userLocation]);
+
+  return (
+    <div className="relative w-full h-full overflow-hidden">
+      <div ref={mapContainer} className="w-full h-full" />
+    </div>
+  );
+};
