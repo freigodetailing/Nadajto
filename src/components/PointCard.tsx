@@ -9,7 +9,6 @@ import {
   Send,
   CreditCard,
   QrCode,
-  Sparkles,
   Layers,
   X,
   ExternalLink,
@@ -45,7 +44,6 @@ export const PointCard: React.FC<PointCardProps> = ({
   const [activePoint, setActivePoint] = useState<ParcelPoint>(initialPoint);
   const [copiedType, setCopiedType] = useState<'code' | 'address' | 'full' | null>(null);
 
-  // Zaktualizuj activePoint jeśli zmienił się initialPoint
   React.useEffect(() => {
     setActivePoint(initialPoint);
   }, [initialPoint]);
@@ -88,16 +86,16 @@ export const PointCard: React.FC<PointCardProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-3xl p-5 shadow-lg border border-slate-100 flex flex-col gap-4 text-slate-900 animate-in fade-in duration-200">
-      {/* Nagłówek karty z oznaczeniem przewoźnika i przyciskiem zamknięcia */}
+    <div className="bg-white rounded-2xl p-5 shadow-lg border border-zinc-200/90 flex flex-col gap-4 text-zinc-900 animate-in fade-in duration-200">
+      {/* Nagłówek karty z oficjalnym oznaczeniem przewoźnika */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           <span
-            className={`px-3 py-1 rounded-full text-xs font-bold shadow-2xs border ${carrier.badgeBg} ${carrier.badgeBorder}`}
+            className={`px-3 py-1 rounded-lg text-xs font-bold shadow-2xs border ${carrier.badgeBg} ${carrier.badgeBorder}`}
           >
             {carrier.name}
           </span>
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700">
+          <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-medium bg-zinc-100 text-zinc-700">
             {activePoint.kind === 'automat'
               ? 'Automat paczkowy'
               : activePoint.kind === 'placowka_pocztowa'
@@ -105,8 +103,8 @@ export const PointCard: React.FC<PointCardProps> = ({
               : 'Punkt partnerski / sklep'}
           </span>
           {activePoint.is247 && (
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
-              <Sparkles className="w-3 h-3" />
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               24/7
             </span>
           )}
@@ -117,7 +115,7 @@ export const PointCard: React.FC<PointCardProps> = ({
             type="button"
             onClick={handleToggleFav}
             aria-label={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
-            className="p-2 text-slate-400 hover:text-rose-500 rounded-full hover:bg-slate-50 transition-colors touch-target flex items-center justify-center"
+            className="p-2 text-zinc-400 hover:text-rose-500 rounded-lg hover:bg-zinc-100 transition-colors touch-target flex items-center justify-center"
           >
             <Heart
               className={`w-5 h-5 transition-colors ${
@@ -130,7 +128,7 @@ export const PointCard: React.FC<PointCardProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Zamknij kartę"
-              className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-50 transition-colors touch-target flex items-center justify-center"
+              className="p-2 text-zinc-400 hover:text-zinc-600 rounded-lg hover:bg-zinc-100 transition-colors touch-target flex items-center justify-center"
             >
               <X className="w-5 h-5" />
             </button>
@@ -138,11 +136,11 @@ export const PointCard: React.FC<PointCardProps> = ({
         </div>
       </div>
 
-      {/* Wybór przewoźnika jeśli punkt jest współlokalizowany */}
+      {/* Przełącznik dla punktów współlokalizowanych (np. Żabka / Orlen z wieloma kurierami) */}
       {hasMultipleCarriers && (
-        <div className="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-3">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-900 mb-2">
-            <Layers className="w-4 h-4 text-amber-700" />
+        <div className="bg-zinc-50 border border-zinc-200/80 rounded-xl p-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-700 mb-2">
+            <Layers className="w-4 h-4 text-zinc-500" />
             <span>W tym samym lokalu jest {allPointsAtLocation.length} przewoźników:</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -156,13 +154,13 @@ export const PointCard: React.FC<PointCardProps> = ({
                     setActivePoint(p);
                     if (onSelectPoint) onSelectPoint(p);
                   }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
                     isCurrent
-                      ? `${c.badgeBg} ${c.badgeBorder} ring-2 ring-slate-400`
-                      : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                      ? 'bg-zinc-900 text-white border-zinc-950 shadow-xs ring-1 ring-zinc-800'
+                      : 'bg-white text-zinc-700 border-zinc-200 hover:border-zinc-300'
                   }`}
                 >
-                  {c.shortName}: {p.code}
+                  <span className="font-bold">{c.shortName}:</span> {p.code}
                 </button>
               );
             })}
@@ -173,92 +171,92 @@ export const PointCard: React.FC<PointCardProps> = ({
       {/* Tytuł, kod i adres */}
       <div>
         <div className="flex items-baseline justify-between gap-2 flex-wrap">
-          <h3 className="text-xl font-black text-slate-900 tracking-tight">
+          <h3 className="text-xl font-bold text-zinc-900 tracking-tight">
             {activePoint.name}
           </h3>
-          <span className="font-mono text-sm px-2.5 py-1 bg-slate-100 rounded-lg text-slate-800 font-bold border border-slate-200">
+          <span className="font-mono text-sm px-2.5 py-1 bg-zinc-100 rounded-lg text-zinc-900 font-black border border-zinc-200">
             {activePoint.code}
           </span>
         </div>
 
-        <p className="mt-2 flex items-start gap-2 text-slate-700 text-sm">
+        <p className="mt-2 flex items-start gap-2 text-zinc-700 text-sm">
           <MapPin className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
           <span className="font-medium break-words">{formatPointAddress(activePoint)}</span>
         </p>
 
         {activePoint.locationHint && (
-          <p className="mt-1 text-xs text-slate-500 italic pl-6 break-words">
+          <p className="mt-1 text-xs text-zinc-500 italic pl-6 break-words">
             Wskazówka: {activePoint.locationHint}
           </p>
         )}
       </div>
 
-      {/* Godziny i cechy */}
-      <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 space-y-2 text-xs">
-        <div className="flex items-start gap-2 text-slate-700">
-          <Clock className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+      {/* Godziny otwarcia i obsługa */}
+      <div className="bg-zinc-50 p-3.5 rounded-xl border border-zinc-200/80 space-y-2 text-xs">
+        <div className="flex items-start gap-2 text-zinc-700">
+          <Clock className="w-4 h-4 text-zinc-500 shrink-0 mt-0.5" />
           <div>
-            <span className="font-semibold text-slate-900">Godziny otwarcia:</span>
-            <div className="whitespace-pre-line text-slate-600 mt-0.5">
+            <span className="font-semibold text-zinc-900">Godziny otwarcia:</span>
+            <div className="whitespace-pre-line text-zinc-600 mt-0.5">
               {activePoint.openingHours}
             </div>
           </div>
         </div>
 
-        <div className="pt-2 border-t border-slate-200/60 flex flex-wrap gap-2 text-[11px]">
+        <div className="pt-2 border-t border-zinc-200/60 flex flex-wrap gap-2 text-[11px]">
           {activePoint.canSend && (
-            <span className="inline-flex items-center gap-1 text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded-md">
+            <span className="inline-flex items-center gap-1 text-emerald-800 font-medium bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
               <Send className="w-3 h-3" /> Nadanie paczki
             </span>
           )}
           {activePoint.cardPayment && (
-            <span className="inline-flex items-center gap-1 text-blue-700 font-medium bg-blue-50 px-2 py-0.5 rounded-md">
-              <CreditCard className="w-3 h-3" /> Karta / BLIK
+            <span className="inline-flex items-center gap-1 text-blue-800 font-medium bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200/60">
+              <CreditCard className="w-3 h-3" /> Płatność kartą / BLIK
             </span>
           )}
           {activePoint.labelFree && (
-            <span className="inline-flex items-center gap-1 text-purple-700 font-medium bg-purple-50 px-2 py-0.5 rounded-md">
+            <span className="inline-flex items-center gap-1 text-purple-800 font-medium bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200/60">
               <QrCode className="w-3 h-3" /> Bez etykiety (kod / QR)
             </span>
           )}
         </div>
       </div>
 
-      {/* KLUCZOWE PRZYCISKI KOPIOWANIA 1 KLIKNIĘCIEM */}
+      {/* Przyciski kopiowania i nawigacji */}
       <div className="space-y-2 pt-1">
-        {/* Główny, szeroki przycisk kopiowania kodu punktu */}
+        {/* Główny przycisk kopiowania kodu punktu */}
         <button
           type="button"
           onClick={handleCopyCode}
-          className="w-full h-12 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold rounded-2xl flex items-center justify-center gap-2.5 shadow-md hover:shadow-lg transition-all active:scale-[0.98] border border-amber-500/80 touch-target"
+          className="w-full h-12 bg-zinc-900 hover:bg-zinc-800 text-white font-bold rounded-xl flex items-center justify-center gap-2.5 shadow-sm transition-all active:scale-[0.98] border border-zinc-950 touch-target"
         >
           {copiedType === 'code' ? (
             <>
-              <Check className="w-5 h-5 text-emerald-800" />
+              <Check className="w-5 h-5 text-emerald-400" />
               <span>Skopiowano kod do schowka!</span>
             </>
           ) : (
             <>
-              <Copy className="w-5 h-5" />
+              <Copy className="w-5 h-5 text-zinc-400" />
               <span>Kopiuj kod punktu:</span>
-              <span className="font-mono bg-white/70 px-2 py-0.5 rounded-md border border-amber-600/30">
+              <span className="font-mono bg-zinc-800 text-amber-400 px-2 py-0.5 rounded-md border border-zinc-700">
                 {activePoint.code || 'Brak kodu'}
               </span>
             </>
           )}
         </button>
 
-        {/* Dodatkowe opcje kopiowania w 2 kolumnach */}
+        {/* Dodatkowe opcje kopiowania */}
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={handleCopyAddress}
-            className="h-11 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors border border-slate-200 touch-target"
+            className="h-11 px-3 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-medium rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors border border-zinc-200/80 touch-target"
           >
             {copiedType === 'address' ? (
               <Check className="w-4 h-4 text-emerald-600" />
             ) : (
-              <Copy className="w-4 h-4 text-slate-600" />
+              <Copy className="w-4 h-4 text-zinc-500" />
             )}
             <span>Kopiuj adres</span>
           </button>
@@ -266,27 +264,27 @@ export const PointCard: React.FC<PointCardProps> = ({
           <button
             type="button"
             onClick={handleCopyFull}
-            className="h-11 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors border border-slate-200 touch-target"
+            className="h-11 px-3 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-medium rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors border border-zinc-200/80 touch-target"
           >
             {copiedType === 'full' ? (
               <Check className="w-4 h-4 text-emerald-600" />
             ) : (
-              <Copy className="w-4 h-4 text-slate-600" />
+              <Copy className="w-4 h-4 text-zinc-500" />
             )}
             <span>Kopiuj pełne dane</span>
           </button>
         </div>
 
-        {/* Przycisk nawigacji w Google Maps */}
+        {/* Nawigacja w Google Maps */}
         <a
           href={getGoogleMapsNavigationUrl(activePoint)}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full h-11 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-xl text-xs flex items-center justify-center gap-2 border border-slate-200 transition-colors touch-target"
+          className="w-full h-11 bg-white hover:bg-zinc-50 text-zinc-800 font-medium rounded-xl text-xs flex items-center justify-center gap-2 border border-zinc-200/80 transition-colors touch-target shadow-2xs"
         >
           <Navigation className="w-4 h-4 text-blue-600" />
           <span>Prowadź tutaj w Google Maps</span>
-          <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+          <ExternalLink className="w-3.5 h-3.5 text-zinc-400" />
         </a>
       </div>
     </div>

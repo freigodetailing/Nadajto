@@ -88,7 +88,7 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between px-0.5">
-        <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+        <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
           Filtry punktu
         </span>
         {hasActiveFilters && (
@@ -118,10 +118,10 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
                   isActive
                     ? highlight
                       ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs font-semibold'
-                      : 'bg-slate-900 text-white border-slate-950 shadow-xs font-semibold'
+                      : 'bg-zinc-900 text-white border-zinc-950 shadow-xs font-semibold'
                     : highlight
                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200/80 hover:bg-emerald-100 font-semibold'
-                    : 'bg-white text-slate-700 border-slate-200/80 hover:border-slate-300 hover:bg-slate-50'
+                    : 'bg-white text-zinc-700 border-zinc-200/80 hover:border-zinc-300 hover:bg-zinc-50'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -131,7 +131,7 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
           })}
         </div>
         {/* Subtelny gradient wskazujący możliwość przewijania w prawo */}
-        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-slate-50/90 to-transparent" />
+        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-zinc-50/90 to-transparent" />
       </div>
     </div>
   );

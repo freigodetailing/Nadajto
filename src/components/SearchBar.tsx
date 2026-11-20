@@ -103,10 +103,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
   return (
     <div ref={containerRef} className="relative w-full">
-      <div className="relative flex items-center bg-white rounded-xl shadow-xs border border-slate-200/90 hover:border-slate-300 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-400/20 transition-all">
-        <div className="pl-3.5 text-slate-400 shrink-0">
+      <div className="relative flex items-center bg-white rounded-xl shadow-xs border border-zinc-200/90 hover:border-zinc-300 focus-within:border-zinc-800 focus-within:ring-2 focus-within:ring-zinc-800/10 transition-all">
+        <div className="pl-3.5 text-zinc-400 shrink-0">
           {isLoading ? (
-            <Loader2 className="w-4 h-4 animate-spin text-amber-500" />
+            <Loader2 className="w-4 h-4 animate-spin text-zinc-700" />
           ) : (
             <Search className="w-4 h-4" />
           )}
@@ -119,9 +119,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           onFocus={() => {
             if (suggestions.length > 0 || matchingPoints.length > 0) setIsOpen(true);
           }}
-          placeholder="Wpisz miasto, adres lub kod..."
+          placeholder="Wpisz miasto, adres lub kod punktu..."
           aria-label="Wyszukaj punkt, adres lub miasto w Polsce"
-          className="w-full py-2.5 pl-2.5 pr-20 text-sm bg-transparent outline-none text-slate-900 placeholder:text-slate-400"
+          className="w-full py-2.5 pl-2.5 pr-20 text-sm bg-transparent outline-none text-zinc-900 placeholder:text-zinc-400 font-normal"
         />
 
         <div className="absolute right-1.5 flex items-center gap-1">
@@ -135,44 +135,44 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 setIsOpen(false);
               }}
               aria-label="Wyczyść zapytanie"
-              className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors touch-target flex items-center justify-center"
+              className="p-1 text-zinc-400 hover:text-zinc-600 rounded-lg hover:bg-zinc-100 transition-colors touch-target flex items-center justify-center"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
 
-          {/* Przycisk GPS: Moja lokalizacja z eleganckim, zintegrowanym wyglądem */}
+          {/* Przycisk GPS: Moja lokalizacja w stylu natywnego systemu nawigacji */}
           <button
             type="button"
             onClick={onLocateUser}
             disabled={isLocating}
             aria-label="Moja lokalizacja (GPS)"
             title="Znajdź punkty w mojej lokalizacji (GPS)"
-            className={`p-1.5 px-2 rounded-lg transition-all touch-target flex items-center gap-1 border ${
+            className={`p-1.5 px-2 rounded-lg transition-all touch-target flex items-center gap-1 border active:scale-95 ${
               isLocating
-                ? 'bg-amber-100 text-amber-700 border-amber-300 animate-pulse'
-                : 'bg-slate-50 hover:bg-amber-50 text-slate-700 hover:text-amber-800 border-slate-200/90 shadow-2xs'
+                ? 'bg-amber-50 text-amber-800 border-amber-300 animate-pulse'
+                : 'bg-zinc-100 hover:bg-zinc-200/80 text-zinc-700 border-zinc-200/80 shadow-2xs'
             }`}
           >
             {isLocating ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />
             ) : (
-              <Crosshair className="w-3.5 h-3.5 text-amber-600" />
+              <Crosshair className="w-3.5 h-3.5 text-zinc-700" />
             )}
-            <span className="text-[11px] font-semibold hidden sm:inline text-slate-700">GPS</span>
+            <span className="text-[11px] font-semibold hidden sm:inline text-zinc-700">GPS</span>
           </button>
         </div>
       </div>
 
       {/* Menu podpowiedzi wyszukiwania */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150 max-h-[70dvh] overflow-y-auto">
+        <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-zinc-200/90 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150 max-h-[70dvh] overflow-y-auto">
           {/* Dopasowania bezpośrednie kodów punktów */}
           {matchingPoints.length > 0 && (
-            <div className="p-2 border-b border-slate-100 bg-amber-50/40">
-              <div className="text-[11px] font-bold text-amber-900 px-3 py-1 flex items-center gap-1.5 uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                Znalezione punkty paczkowe:
+            <div className="p-2 border-b border-zinc-100 bg-zinc-50/70">
+              <div className="text-[11px] font-bold text-zinc-700 px-3 py-1 flex items-center gap-1.5 uppercase tracking-wider">
+                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                Dopasowane punkty:
               </div>
               {matchingPoints.map((point) => {
                 const conf = CARRIER_CONFIG[point.carrier];
@@ -181,18 +181,18 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                     key={point.id}
                     type="button"
                     onClick={() => handleSelectPointMatch(point)}
-                    className="w-full px-3 py-2 text-left rounded-xl hover:bg-white transition-colors flex items-center justify-between gap-2 group"
+                    className="w-full px-3 py-2 text-left rounded-xl hover:bg-white transition-colors flex items-center justify-between gap-2 group border border-transparent hover:border-zinc-200/70"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${conf.badgeBg}`}>
                           {conf.shortName}
                         </span>
-                        <span className="font-mono text-xs font-bold text-slate-900 group-hover:text-amber-600">
+                        <span className="font-mono text-xs font-bold text-zinc-900 group-hover:text-amber-600">
                           {point.code}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-600 truncate mt-0.5">
+                      <div className="text-xs text-zinc-600 truncate mt-0.5">
                         {point.name} • {point.city}, {point.street}
                       </div>
                     </div>
@@ -205,23 +205,23 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           {/* Podpowiedzi adresowe z Photona */}
           {suggestions.length > 0 && (
             <div className="p-2">
-              <div className="text-[11px] font-bold text-slate-400 px-3 py-1 uppercase tracking-wider">
-                Adresy i miejscowości (Polska):
+              <div className="text-[11px] font-bold text-zinc-400 px-3 py-1 uppercase tracking-wider">
+                Miejscowości i ulice:
               </div>
               {suggestions.map((item, idx) => (
                 <button
                   key={`${item.lat}_${item.lng}_${idx}`}
                   type="button"
                   onClick={() => handleSelectSuggestion(item)}
-                  className="w-full px-3 py-2.5 text-left rounded-xl hover:bg-slate-50 transition-colors flex items-center gap-3 group"
+                  className="w-full px-3 py-2.5 text-left rounded-xl hover:bg-zinc-50 transition-colors flex items-center gap-3 group"
                 >
-                  <MapPin className="w-4 h-4 text-slate-400 group-hover:text-rose-500 shrink-0" />
+                  <MapPin className="w-4 h-4 text-zinc-400 group-hover:text-rose-500 shrink-0" />
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-slate-900 truncate group-hover:text-amber-600">
+                    <div className="text-sm font-semibold text-zinc-900 truncate group-hover:text-zinc-950">
                       {item.title}
                     </div>
                     {item.subtitle && (
-                      <div className="text-xs text-slate-500 truncate">
+                      <div className="text-xs text-zinc-500 truncate">
                         {item.subtitle}
                       </div>
                     )}

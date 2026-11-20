@@ -23,7 +23,6 @@ interface MapViewProps {
   selectedPoint: ParcelPoint | null;
   onSelectPoint: (point: ParcelPoint) => void;
   userLocation: { lat: number; lng: number } | null;
-  isDarkMode?: boolean;
   leftPadding?: number;
   bottomPadding?: number;
 }
@@ -33,7 +32,6 @@ export const MapView: React.FC<MapViewProps> = ({
   selectedPoint,
   onSelectPoint,
   userLocation,
-  isDarkMode = false,
   leftPadding = 0,
   bottomPadding = 0,
 }) => {
@@ -46,9 +44,8 @@ export const MapView: React.FC<MapViewProps> = ({
     ensurePmtilesProtocol();
     if (!mapContainer.current) return;
 
-    const styleUrl = isDarkMode
-      ? 'https://tiles.openfreemap.org/styles/dark'
-      : 'https://tiles.openfreemap.org/styles/positron';
+    // Czysty, profesjonalny jasny styl OpenFreeMap Positron (bez trybu nocnego)
+    const styleUrl = 'https://tiles.openfreemap.org/styles/positron';
 
     const map = new maplibregl.Map({
       container: mapContainer.current,
@@ -82,7 +79,7 @@ export const MapView: React.FC<MapViewProps> = ({
       resizeObserver.disconnect();
       map.remove();
     };
-  }, [isDarkMode]);
+  }, []);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -121,6 +118,7 @@ export const MapView: React.FC<MapViewProps> = ({
         clusterRadius: 45,
       });
 
+      // Eleganckie pierścienie klastrów
       map.addLayer({
         id: 'clusters',
         type: 'circle',
@@ -136,12 +134,12 @@ export const MapView: React.FC<MapViewProps> = ({
             30,
             '#DC2626',
             100,
-            '#7C3AED',
+            '#4F46E5',
           ],
-          'circle-radius': ['step', ['get', 'point_count'], 18, 10, 24, 50, 30],
-          'circle-stroke-width': 3,
+          'circle-radius': ['step', ['get', 'point_count'], 17, 10, 22, 50, 28],
+          'circle-stroke-width': 2.5,
           'circle-stroke-color': '#ffffff',
-          'circle-opacity': 0.9,
+          'circle-opacity': 0.95,
         },
       });
 
@@ -153,13 +151,14 @@ export const MapView: React.FC<MapViewProps> = ({
         layout: {
           'text-field': '{point_count_abbreviated}',
           'text-font': ['Noto Sans Regular'],
-          'text-size': 13,
+          'text-size': 12,
         },
         paint: {
           'text-color': '#ffffff',
         },
       });
 
+      // Pojedyncze punkty bez klastra
       map.addLayer({
         id: 'unclustered-point',
         type: 'circle',
@@ -167,8 +166,8 @@ export const MapView: React.FC<MapViewProps> = ({
         filter: ['!', ['has', 'point_count']],
         paint: {
           'circle-color': ['get', 'color'],
-          'circle-radius': 8,
-          'circle-stroke-width': 2.5,
+          'circle-radius': 7,
+          'circle-stroke-width': 2,
           'circle-stroke-color': '#ffffff',
         },
       });
@@ -217,7 +216,7 @@ export const MapView: React.FC<MapViewProps> = ({
         top: 30,
         right: 30,
       },
-      duration: 1200,
+      duration: 1000,
     });
   }, [selectedPoint, leftPadding, bottomPadding]);
 
@@ -228,7 +227,7 @@ export const MapView: React.FC<MapViewProps> = ({
     if (userLocation) {
       if (!userMarkerRef.current) {
         const el = document.createElement('div');
-        el.className = 'w-5 h-5 bg-blue-600 rounded-full border-2 border-white shadow-lg animate-gps-pulse';
+        el.className = 'w-4 h-4 bg-blue-600 rounded-full border-2 border-white shadow-md animate-gps-pulse';
         userMarkerRef.current = new maplibregl.Marker({ element: el })
           .setLngLat([userLocation.lng, userLocation.lat])
           .addTo(map);
@@ -242,7 +241,7 @@ export const MapView: React.FC<MapViewProps> = ({
   }, [userLocation]);
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden bg-[#e5e7eb]">
       <div ref={mapContainer} className="w-full h-full" />
     </div>
   );

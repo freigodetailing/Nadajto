@@ -19,32 +19,28 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
 
   return (
     <div className="space-y-1.5">
-      {/* Nagłówek sekcji przewoźników */}
+      {/* Nagłówek sekcji */}
       <div className="flex items-center justify-between px-0.5">
-        <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+        <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
           Przewoźnicy ({selectedCarriers.length}/5)
         </span>
         {onToggleAll && (
           <button
             type="button"
             onClick={onToggleAll}
-            className="text-[11px] font-semibold text-amber-600 hover:text-amber-700 transition-colors"
+            className="text-[11px] font-semibold text-zinc-600 hover:text-zinc-950 transition-colors"
           >
-            {allSelected ? 'Tylko InPost' : 'Zaznacz wszystkich'}
+            {allSelected ? 'Tylko InPost' : 'Wszyscy (5)'}
           </button>
         )}
       </div>
 
-      {/* Na desktopie symetryczna siatka 6-kolumnowa:
-          Row 1: InPost (2), DPD (2), DHL (2) -> 33.3% każdy
-          Row 2: GLS (3), Pocztex (3) -> 50% każdy
-          Na mobile: płynny scroll horyzontalny */}
+      {/* Siatka 6-kolumnowa na desktopie (3+2), płynny scroll na mobile */}
       <div className="flex md:grid md:grid-cols-6 gap-1.5 overflow-x-auto no-scrollbar py-0.5">
         {carriers.map((carrier, index) => {
           const conf = CARRIER_CONFIG[carrier];
           const isSelected = selectedCarriers.includes(carrier);
           const count = carrierCounts[carrier] ?? 0;
-          // Symetryczny układ 3 na górze + 2 na dole na desktopie
           const gridSpan = index < 3 ? 'md:col-span-2' : 'md:col-span-3';
 
           return (
@@ -55,15 +51,15 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
               aria-pressed={isSelected}
               className={`shrink-0 whitespace-nowrap flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all border shadow-2xs touch-target ${gridSpan} ${
                 isSelected
-                  ? 'bg-white border-slate-300 text-slate-900 ring-1 ring-slate-200/80 shadow-xs'
-                  : 'bg-slate-50/70 border-slate-200/70 text-slate-400 hover:bg-slate-100 hover:text-slate-600 opacity-60'
+                  ? 'bg-white border-zinc-300 text-zinc-900 ring-1 ring-zinc-200/80 shadow-xs'
+                  : 'bg-zinc-50/80 border-zinc-200/70 text-zinc-400 hover:bg-zinc-100/70 hover:text-zinc-600 opacity-50'
               }`}
             >
               <div className="flex items-center gap-1.5 min-w-0">
                 <span
                   className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
                   style={{
-                    backgroundColor: isSelected ? conf.brandColor : '#94A3B8',
+                    backgroundColor: isSelected ? conf.brandColor : '#A1A1AA',
                   }}
                 />
                 <span className="truncate">{conf.shortName}</span>
@@ -73,8 +69,8 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
                 <span
                   className={`text-[10px] px-1.5 py-0.2 rounded-md font-bold shrink-0 ${
                     isSelected
-                      ? 'bg-slate-100 text-slate-700'
-                      : 'bg-slate-200/60 text-slate-400'
+                      ? 'bg-zinc-100 text-zinc-700'
+                      : 'bg-zinc-200/60 text-zinc-400'
                   }`}
                 >
                   {count}
