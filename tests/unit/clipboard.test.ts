@@ -39,4 +39,34 @@ describe('Formatowanie danych i schowka', () => {
     expect(full).toContain('Godziny: Całodobowo (24/7)');
     expect(full).toContain('Wskazówka: Przy wejściu do Galerii Katowickiej');
   });
+
+  it('poprawnie formatuje punkt sieci ORLEN Paczka', () => {
+    const orlenPoint: ParcelPoint = {
+      id: 'orlen:483894',
+      code: '483894',
+      carrier: 'orlen',
+      kind: 'automat',
+      name: 'Automat ORLEN Paczka 483894',
+      street: 'Bielańska 12',
+      buildingNumber: '',
+      postalCode: '00-085',
+      city: 'Warszawa',
+      lat: 52.24552,
+      lng: 21.00558,
+      locationHint: 'Przy budynku Senator',
+      openingHours: 'Całodobowo (24/7)',
+      is247: true,
+      canSend: true,
+      canCollect: true,
+      labelFree: true,
+      cardPayment: true,
+      source: 'official_api',
+      updatedAt: '2026-11-20T12:00:00.000Z',
+    };
+
+    const full = formatFullPointInfo(orlenPoint);
+    expect(full).toContain('ORLEN Paczka');
+    expect(full).toContain('483894');
+    expect(full).toContain('Bielańska 12, 00-085 Warszawa');
+  });
 });

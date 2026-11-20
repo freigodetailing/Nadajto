@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export type CarrierId = 'inpost' | 'dpd' | 'dhl' | 'gls' | 'poczta';
+export type CarrierId = 'inpost' | 'dpd' | 'dhl' | 'gls' | 'poczta' | 'orlen';
 export type PointKind = 'automat' | 'punkt_partnerski' | 'placowka_pocztowa';
 
 export interface ParcelPoint {
@@ -30,7 +30,7 @@ export interface ParcelPoint {
 export const ParcelPointSchema = z.object({
   id: z.string(),
   code: z.string(),
-  carrier: z.enum(['inpost', 'dpd', 'dhl', 'gls', 'poczta']),
+  carrier: z.enum(['inpost', 'dpd', 'dhl', 'gls', 'poczta', 'orlen']),
   kind: z.enum(['automat', 'punkt_partnerski', 'placowka_pocztowa']),
   name: z.string(),
   street: z.string(),
@@ -112,6 +112,16 @@ export const CARRIER_CONFIG: Record<CarrierId, CarrierMeta> = {
     badgeBg: 'bg-[#C7081B] text-white font-bold',
     badgeBorder: 'border-[#A30616]',
     dotColor: '#C7081B',
+  },
+  orlen: {
+    id: 'orlen',
+    name: 'ORLEN Paczka (Automat / Stacja / Punkt)',
+    shortName: 'ORLEN Paczka',
+    brandColor: '#E2001A',
+    textColor: '#FFFFFF',
+    badgeBg: 'bg-[#E2001A] text-white font-bold',
+    badgeBorder: 'border-[#B80015]',
+    dotColor: '#E2001A',
   },
 };
 

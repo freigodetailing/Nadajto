@@ -7,6 +7,7 @@ import { fetchGLSPoints } from './carriers/gls';
 import { fetchDHLPoints } from './carriers/dhl';
 import { fetchDPDPoints } from './carriers/dpd';
 import { fetchPocztaPoints } from './carriers/poczta';
+import { fetchOrlenPoints } from './carriers/orlen';
 import { packSpatialTiles } from './pack';
 
 // Wyłącz weryfikację certyfikatu TLS dla rządowego certyfikatu Poczty Polskiej
@@ -34,9 +35,9 @@ async function runETL() {
     }
   }
 
-  // Pobierz dane z 5 adapterów na żywo
-  console.log('📡 Odpytywanie oficjalnych API 5 sieci kurierskich na terenie całej Polski...');
-  const [inpostPoints, glsPoints, dhlPoints, dpdPoints, pocztaPoints] = await Promise.all([
+  // Pobierz dane z 6 adapterów na żywo
+  console.log('📡 Odpytywanie oficjalnych API 6 sieci kurierskich na terenie całej Polski...');
+  const [inpostPoints, glsPoints, dhlPoints, dpdPoints, pocztaPoints, orlenPoints] = await Promise.all([
     fetchInPostPoints().catch((err) => {
       console.error('Błąd InPost:', err);
       return [];
@@ -57,6 +58,10 @@ async function runETL() {
       console.error('Błąd Poczta:', err);
       return [];
     }),
+    fetchOrlenPoints().catch((err) => {
+      console.error('Błąd ORLEN:', err);
+      return [];
+    }),
   ]);
 
   console.log('📊 Podsumowanie pobranych punktów:');
@@ -65,6 +70,7 @@ async function runETL() {
   console.log(`  - DHL: ${dhlPoints.length} punktów`);
   console.log(`  - DPD: ${dpdPoints.length} punktów`);
   console.log(`  - Poczta Polska / Pocztex: ${pocztaPoints.length} punktów`);
+  console.log(`  - ORLEN Paczka: ${orlenPoints.length} punktów`);
 
   // Połącz wszystkie punkty
   const allPointsMap = new Map<string, ParcelPoint>();
@@ -75,7 +81,14 @@ async function runETL() {
   }
 
   // Nadpisz / dołącz punkty z live API
-  for (const p of [...inpostPoints, ...glsPoints, ...dhlPoints, ...dpdPoints, ...pocztaPoints]) {
+  for (const p of [
+    ...inpostPoints,
+    ...glsPoints,
+    ...dhlPoints,
+    ...dpdPoints,
+    ...pocztaPoints,
+    ...orlenPoints,
+  ]) {
     allPointsMap.set(p.id, p);
   }
 

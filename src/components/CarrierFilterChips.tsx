@@ -23,10 +23,10 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
   selectedCarriers,
   onToggleCarrier,
   onToggleAll,
-  carrierCounts = { inpost: 0, dpd: 0, dhl: 0, gls: 0, poczta: 0 },
+  carrierCounts = { inpost: 0, dpd: 0, dhl: 0, gls: 0, poczta: 0, orlen: 0 },
   compact = false,
 }) => {
-  const carriers: CarrierId[] = ['inpost', 'dpd', 'dhl', 'gls', 'poczta'];
+  const carriers: CarrierId[] = ['inpost', 'dpd', 'dhl', 'gls', 'poczta', 'orlen'];
   const allSelected = selectedCarriers.length === carriers.length;
 
   return (
@@ -35,7 +35,7 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
       {!compact && (
         <div className="flex items-center justify-between px-0.5">
           <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
-            Przewoźnicy ({selectedCarriers.length}/5)
+            Przewoźnicy ({selectedCarriers.length}/6)
           </span>
           {onToggleAll && (
             <button
@@ -43,7 +43,7 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
               onClick={onToggleAll}
               className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer"
             >
-              {allSelected ? 'Tylko InPost' : 'Wszyscy (5)'}
+              {allSelected ? 'Tylko InPost' : 'Wszyscy (6)'}
             </button>
           )}
         </div>

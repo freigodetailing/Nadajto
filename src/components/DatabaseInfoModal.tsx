@@ -25,7 +25,7 @@ export const DatabaseInfoModal: React.FC<DatabaseInfoModalProps> = ({
 
   if (!isOpen) return null;
 
-  const carriers: CarrierId[] = ['inpost', 'dpd', 'dhl', 'gls', 'poczta'];
+  const carriers: CarrierId[] = ['inpost', 'dpd', 'dhl', 'gls', 'poczta', 'orlen'];
   const formattedDate = manifest?.updatedAt
     ? new Date(manifest.updatedAt).toLocaleString('pl-PL', {
         dateStyle: 'long',

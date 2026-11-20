@@ -41,6 +41,7 @@ export const App: React.FC = () => {
     'dhl',
     'gls',
     'poczta',
+    'orlen',
   ]);
   const [featureFilters, setFeatureFilters] = useState<FilterState>({
     onlyCanSend: false,
@@ -162,16 +163,16 @@ export const App: React.FC = () => {
   };
 
   const handleToggleAllCarriers = () => {
-    if (selectedCarriers.length === 5) {
+    if (selectedCarriers.length === 6) {
       setSelectedCarriers(['inpost']);
     } else {
-      setSelectedCarriers(['inpost', 'dpd', 'dhl', 'gls', 'poczta']);
+      setSelectedCarriers(['inpost', 'dpd', 'dhl', 'gls', 'poczta', 'orlen']);
     }
   };
 
   // Reset filtrów
   const handleResetFilters = () => {
-    setSelectedCarriers(['inpost', 'dpd', 'dhl', 'gls', 'poczta']);
+    setSelectedCarriers(['inpost', 'dpd', 'dhl', 'gls', 'poczta', 'orlen']);
     setFeatureFilters({
       onlyCanSend: false,
       only247: false,
@@ -185,7 +186,7 @@ export const App: React.FC = () => {
   };
 
   const hasActiveFilters = useMemo(() => {
-    const isCarrierFiltered = selectedCarriers.length < 5;
+    const isCarrierFiltered = selectedCarriers.length < 6;
     const isFeatureFiltered = Object.values(featureFilters).some(Boolean);
     return isCarrierFiltered || isFeatureFiltered;
   }, [selectedCarriers, featureFilters]);
@@ -375,7 +376,7 @@ export const App: React.FC = () => {
               {isLoading ? (
                 <div className="text-center py-16 text-zinc-400 flex flex-col items-center gap-2">
                   <Loader2 className="w-5 h-5 animate-spin text-zinc-600" />
-                  <span className="text-xs">Wczytywanie bazy 140 956 punktów...</span>
+                  <span className="text-xs">Wczytywanie bazy 154 190 punktów...</span>
                 </div>
               ) : selectedPoint ? (
                 <PointCard
@@ -423,7 +424,7 @@ export const App: React.FC = () => {
                         </>
                       ) : (
                         <>
-                          Wszystkie w Polsce: <strong className="text-zinc-900">{manifest ? manifest.totalPoints.toLocaleString('pl-PL') : '140 956'}</strong>
+                          Wszystkie w Polsce: <strong className="text-zinc-900">{manifest ? manifest.totalPoints.toLocaleString('pl-PL') : '154 190'}</strong>
                         </>
                       )}
                     </span>

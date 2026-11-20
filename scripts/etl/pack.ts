@@ -22,6 +22,7 @@ export function packSpatialTiles(points: ParcelPoint[], outputDir: string): Meta
     dhl: 0,
     gls: 0,
     poczta: 0,
+    orlen: 0,
   };
 
   const tileBuckets: Map<string, (string | number | boolean | undefined)[][]> = new Map();
@@ -61,6 +62,7 @@ export function packSpatialTiles(points: ParcelPoint[], outputDir: string): Meta
       dhl: 'official_api',
       dpd: 'official_api',
       poczta: 'official_api',
+      orlen: 'official_api',
     },
     bounds: [POLAND_BBOX.minLng, POLAND_BBOX.minLat, POLAND_BBOX.maxLng, POLAND_BBOX.maxLat],
     tileCount,
