@@ -5,6 +5,8 @@ import {
   PanelLeftOpen,
   MapPin,
   Loader2,
+  Navigation,
+  Sparkles,
 } from 'lucide-react';
 import { ParcelPoint, CarrierId, MetaManifest } from './types/parcel';
 import { parcelDataLoader } from './services/dataLoader';
@@ -319,59 +321,98 @@ export const App: React.FC = () => {
             />
           </div>
 
-          {/* Przewijalna lista punktów lub karta szczegółów */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-            {isLoading ? (
-              <div className="text-center py-16 text-zinc-400 flex flex-col items-center gap-2">
-                <Loader2 className="w-5 h-5 animate-spin text-zinc-600" />
-                <span className="text-xs">Ładowanie bazy punktów...</span>
-              </div>
-            ) : selectedPoint ? (
-              <PointCard
-                point={selectedPoint}
-                stackedPoints={stackedPointsForSelected}
-                onSelectPoint={setSelectedPoint}
-                onClose={() => setSelectedPoint(null)}
-                onNotify={setToastMessage}
-                isFavorite={favoriteIds.includes(selectedPoint.id)}
-                onFavoriteChange={() => setFavoriteIds(getFavoritePointIds())}
-              />
-            ) : (
-              <>
-                <div className="flex items-center justify-between text-xs text-zinc-500 pb-0.5 px-0.5">
-                  <span>
-                    Znaleziono: <strong className="text-zinc-900">{sortedPointsWithDistance.length}</strong> punktów
-                  </span>
-                  {userLocation && <span className="text-emerald-700 font-medium">Wg odległości</span>}
+            {/* Przewijalna lista punktów lub karta szczegółów */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {isLoading ? (
+                <div className="text-center py-16 text-zinc-400 flex flex-col items-center gap-2">
+                  <Loader2 className="w-5 h-5 animate-spin text-zinc-600" />
+                  <span className="text-xs">Wczytywanie bazy 140 956 punktów...</span>
                 </div>
+              ) : selectedPoint ? (
+                <PointCard
+                  point={selectedPoint}
+                  stackedPoints={stackedPointsForSelected}
+                  onSelectPoint={setSelectedPoint}
+                  onClose={() => setSelectedPoint(null)}
+                  onNotify={setToastMessage}
+                  isFavorite={favoriteIds.includes(selectedPoint.id)}
+                  onFavoriteChange={() => setFavoriteIds(getFavoritePointIds())}
+                />
+              ) : (
+                <>
+                  {/* Inteligentna karta startowa, gdy lokalizacja nie jest jeszcze wybrana */}
+                  {!userLocation && (
+                    <div className="bg-gradient-to-br from-zinc-900 to-zinc-800 text-white p-3.5 rounded-2xl shadow-md space-y-2.5">
+                      <div className="flex items-center gap-1.5 text-amber-400 text-[11px] font-bold uppercase tracking-wider">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Szybkie znajdowanie punktów</span>
+                      </div>
+                      <p className="text-xs text-zinc-300 leading-relaxed">
+                        Wpisz swój adres lub użyj GPS, aby błyskawicznie zobaczyć punkty najbliżej Ciebie i skopiować kod do Allegro / Vinted.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleLocateUser}
+                        disabled={isLocating}
+                        className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-amber-400 hover:bg-amber-300 active:bg-amber-500 text-zinc-950 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer"
+                      >
+                        {isLocating ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-950" />
+                        ) : (
+                          <Navigation className="w-3.5 h-3.5" />
+                        )}
+                        <span>Znajdź punkty wokół mnie (GPS)</span>
+                      </button>
+                    </div>
+                  )}
 
-                {sortedPointsWithDistance.length === 0 ? (
-                  <div className="text-center py-12 px-4 text-zinc-500 bg-zinc-50 rounded-2xl border border-zinc-200/70">
-                    <MapPin className="w-8 h-8 text-zinc-300 mx-auto mb-2" />
-                    <p className="font-semibold text-zinc-800 text-sm">Brak punktów spełniających kryteria</p>
-                    <p className="text-xs text-zinc-500 mt-1">Zmień filtry lub wyszukaj inny adres.</p>
-                    <button
-                      onClick={handleResetFilters}
-                      className="mt-3 px-3.5 py-1.5 bg-zinc-900 text-white rounded-lg text-xs font-semibold hover:bg-zinc-800 transition-colors"
-                    >
-                      Wyczyść filtry
-                    </button>
+                  <div className="flex items-center justify-between text-xs text-zinc-500 pb-0.5 px-0.5">
+                    <span>
+                      {userLocation ? (
+                        <>
+                          Najbliższe punkty: <strong className="text-zinc-900">{sortedPointsWithDistance.length}</strong>
+                        </>
+                      ) : (
+                        <>
+                          Wszystkie w Polsce: <strong className="text-zinc-900">{manifest ? manifest.totalPoints.toLocaleString('pl-PL') : '140 956'}</strong>
+                        </>
+                      )}
+                    </span>
+                    {userLocation && (
+                      <span className="text-emerald-700 font-semibold flex items-center gap-1 text-[11px]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        Wg odległości
+                      </span>
+                    )}
                   </div>
-                ) : (
-                  sortedPointsWithDistance.slice(0, 50).map((item: { point: ParcelPoint; distanceKm?: number }) => (
-                    <PointListItem
-                      key={item.point.id}
-                      point={item.point}
-                      isSelected={false}
-                      distanceKm={item.distanceKm}
-                      onSelect={handleSelectPoint}
-                      onNotify={setToastMessage}
-                    />
-                  ))
-                )}
-              </>
-            )}
-          </div>
+
+                  {sortedPointsWithDistance.length === 0 ? (
+                    <div className="text-center py-12 px-4 text-zinc-500 bg-zinc-50 rounded-2xl border border-zinc-200/70">
+                      <MapPin className="w-8 h-8 text-zinc-300 mx-auto mb-2" />
+                      <p className="font-semibold text-zinc-800 text-sm">Brak punktów spełniających kryteria</p>
+                      <p className="text-xs text-zinc-500 mt-1">Zmień filtry lub wyszukaj inny adres.</p>
+                      <button
+                        onClick={handleResetFilters}
+                        className="mt-3 px-3.5 py-1.5 bg-zinc-900 text-white rounded-lg text-xs font-semibold hover:bg-zinc-800 transition-colors cursor-pointer"
+                      >
+                        Wyczyść filtry
+                      </button>
+                    </div>
+                  ) : (
+                    sortedPointsWithDistance.slice(0, 50).map((item: { point: ParcelPoint; distanceKm?: number }) => (
+                      <PointListItem
+                        key={item.point.id}
+                        point={item.point}
+                        isSelected={false}
+                        distanceKm={item.distanceKm}
+                        onSelect={handleSelectPoint}
+                        onNotify={setToastMessage}
+                      />
+                    ))
+                  )}
+                </>
+              )}
+            </div>
         </aside>
 
         {!sidebarOpen && (
@@ -403,12 +444,23 @@ export const App: React.FC = () => {
         onChangeState={setBottomSheetState}
         headerContent={
           selectedPoint ? (
-            <span className="font-semibold text-zinc-900">
+            <span className="font-semibold text-zinc-900 truncate">
               {selectedPoint.name} ({selectedPoint.code})
             </span>
+          ) : userLocation && sortedPointsWithDistance.length > 0 && sortedPointsWithDistance[0].distanceKm !== undefined ? (
+            <span className="font-semibold text-zinc-900 flex items-center gap-1.5 truncate">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+              <span>
+                Najbliższy: {sortedPointsWithDistance[0].point.code} (
+                {sortedPointsWithDistance[0].distanceKm < 1
+                  ? `${Math.round(sortedPointsWithDistance[0].distanceKm * 1000)} m`
+                  : `${sortedPointsWithDistance[0].distanceKm} km`}
+                )
+              </span>
+            </span>
           ) : (
-            <span className="font-medium text-zinc-700">
-              Lista punktów ({filteredPoints.length})
+            <span className="font-semibold text-zinc-800">
+              Punkty w Polsce ({filteredPoints.length.toLocaleString('pl-PL')})
             </span>
           )
         }

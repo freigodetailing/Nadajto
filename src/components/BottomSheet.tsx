@@ -21,8 +21,8 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   const sheetRef = useRef<HTMLDivElement>(null);
 
   const heightStyles: Record<SheetState, string> = {
-    collapsed: 'h-[68px]',
-    half: 'h-[50dvh]',
+    collapsed: 'h-[62px]',
+    half: 'h-[52dvh]',
     full: 'h-[88dvh]',
   };
 
@@ -44,7 +44,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     }
 
     const deltaY = currentY - startY;
-    const threshold = 40;
+    const threshold = 35;
 
     if (deltaY < -threshold) {
       if (state === 'collapsed') onChangeState('half');
@@ -67,7 +67,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   return (
     <div
       ref={sheetRef}
-      className={`fixed bottom-0 left-0 right-0 z-40 bg-white rounded-t-2xl shadow-xl border-t border-zinc-200/90 transition-all duration-300 ease-out flex flex-col md:hidden safe-bottom ${heightStyles[state]}`}
+      className={`fixed bottom-0 left-0 right-0 z-40 bg-white/98 backdrop-blur-md rounded-t-2xl shadow-2xl border-t border-zinc-200/90 transition-all duration-300 ease-out flex flex-col md:hidden safe-bottom ${heightStyles[state]}`}
     >
       <div
         onTouchStart={handleTouchStart}
@@ -79,16 +79,16 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
         aria-label="Zmień wysokość panelu punktów"
         className="w-full flex flex-col items-center pt-2 pb-1.5 cursor-pointer select-none shrink-0 touch-target"
       >
-        <div className="w-9 h-1 rounded-full bg-zinc-300 mb-1.5" />
-        <div className="w-full px-4 flex items-center justify-between text-xs text-zinc-700 font-medium">
+        <div className="w-9 h-1 rounded-full bg-zinc-300 mb-1" />
+        <div className="w-full px-4 flex items-center justify-between text-xs text-zinc-800 font-semibold">
           <div className="flex-1 truncate">{headerContent}</div>
           <div className="text-zinc-400 p-1 flex items-center">
             {state === 'collapsed' ? (
-              <ChevronUp className="w-4 h-4" />
+              <ChevronUp className="w-4 h-4 text-zinc-500" />
             ) : state === 'full' ? (
-              <ChevronDown className="w-4 h-4" />
+              <ChevronDown className="w-4 h-4 text-zinc-500" />
             ) : (
-              <ChevronUp className="w-4 h-4" />
+              <ChevronUp className="w-4 h-4 text-zinc-500" />
             )}
           </div>
         </div>

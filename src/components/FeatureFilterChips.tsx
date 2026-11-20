@@ -3,7 +3,6 @@ import {
   Send,
   Clock,
   Store,
-  Building,
   CreditCard,
   QrCode,
   Heart,
@@ -43,42 +42,54 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
     });
   };
 
-  const chips = [
+  // Obsługa przełącznika typu punktu (Segmented control)
+  const setPointType = (type: 'all' | 'automaty' | 'punkty') => {
+    if (type === 'all') {
+      onChange({
+        ...filters,
+        onlyAutomaty: false,
+        onlyPunkty: false,
+        onlyPlacowki: false,
+        only247: false,
+      });
+    } else if (type === 'automaty') {
+      onChange({
+        ...filters,
+        onlyAutomaty: true,
+        onlyPunkty: false,
+        onlyPlacowki: false,
+        only247: true,
+      });
+    } else {
+      onChange({
+        ...filters,
+        onlyAutomaty: false,
+        onlyPunkty: true,
+        onlyPlacowki: false,
+        only247: false,
+      });
+    }
+  };
+
+  const isAutomatyActive = filters.onlyAutomaty;
+  const isPunktyActive = filters.onlyPunkty && !filters.onlyAutomaty;
+  const isAllTypes = !isAutomatyActive && !isPunktyActive;
+
+  const serviceChips = [
     {
       key: 'onlyCanSend' as const,
-      label: 'Nadanie',
+      label: 'Nadanie paczki',
       icon: Send,
-      highlight: true,
-    },
-    {
-      key: 'only247' as const,
-      label: 'Czynne 24/7',
-      icon: Clock,
-    },
-    {
-      key: 'onlyAutomaty' as const,
-      label: 'Automaty',
-      icon: Store,
-    },
-    {
-      key: 'onlyPunkty' as const,
-      label: 'Punkty i sklepy',
-      icon: Store,
-    },
-    {
-      key: 'onlyPlacowki' as const,
-      label: 'Placówki pocztowe',
-      icon: Building,
-    },
-    {
-      key: 'onlyCard' as const,
-      label: 'Karta / BLIK',
-      icon: CreditCard,
     },
     {
       key: 'onlyLabelFree' as const,
-      label: 'Bez etykiety',
+      label: 'Bez etykiety (apka/kod)',
       icon: QrCode,
+    },
+    {
+      key: 'onlyCard' as const,
+      label: 'Płatność kartą / BLIK',
+      icon: CreditCard,
     },
     {
       key: 'onlyFavorites' as const,
@@ -89,94 +100,140 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
 
   if (compact) {
     return (
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto no-scrollbar py-0.5">
+        <button
+          type="button"
+          onClick={() => setPointType('automaty')}
+          className={`shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all touch-target cursor-pointer ${
+            isAutomatyActive
+              ? 'bg-zinc-900 border-zinc-900 text-white shadow-xs'
+              : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50'
+          }`}
+        >
+          <Clock className="w-3.5 h-3.5" />
+          <span>Automaty 24/7</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => toggle('onlyCanSend')}
+          className={`shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all touch-target cursor-pointer ${
+            filters.onlyCanSend
+              ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
+              : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50'
+          }`}
+        >
+          <Send className="w-3.5 h-3.5" />
+          <span>Nadanie</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => toggle('onlyLabelFree')}
+          className={`shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all touch-target cursor-pointer ${
+            filters.onlyLabelFree
+              ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs'
+              : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50'
+          }`}
+        >
+          <QrCode className="w-3.5 h-3.5" />
+          <span>Bez etykiety</span>
+        </button>
+
         {hasActiveFilters && (
           <button
             type="button"
             onClick={onReset}
-            className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors touch-target"
-            title="Wyczyść wszystkie filtry"
+            className="shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors touch-target cursor-pointer"
+            title="Wyczyść filtry"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Wyczyść</span>
           </button>
         )}
-
-        {chips.map(({ key, label, icon: Icon, highlight }) => {
-          const isActive = filters[key];
-
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => toggle(key)}
-              aria-pressed={isActive}
-              className={`shrink-0 whitespace-nowrap flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all border shadow-2xs touch-target ${
-                isActive
-                  ? highlight
-                    ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs font-semibold'
-                    : 'bg-zinc-900 text-white border-zinc-950 shadow-xs font-semibold'
-                  : highlight
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200/80 hover:bg-emerald-100 font-semibold'
-                  : 'bg-white text-zinc-700 border-zinc-200/80 hover:border-zinc-300 hover:bg-zinc-50'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span>{label}</span>
-            </button>
-          );
-        })}
       </div>
     );
   }
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
+      {/* Segmented Control dla typu punktu */}
       <div className="flex items-center justify-between px-0.5">
         <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
-          Filtry punktu
+          Typ lokalizacji
         </span>
         {hasActiveFilters && (
           <button
             type="button"
             onClick={onReset}
-            className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-1 transition-colors"
+            className="text-[11px] font-semibold text-rose-600 hover:text-rose-800 transition-colors flex items-center gap-1 cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
-            <span>Wyczyść</span>
+            <span>Resetuj</span>
           </button>
         )}
       </div>
 
-      <div className="relative">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 pr-8">
-          {chips.map(({ key, label, icon: Icon, highlight }) => {
-            const isActive = filters[key];
+      <div className="grid grid-cols-3 p-1 bg-zinc-100 rounded-xl border border-zinc-200/80 text-xs font-semibold">
+        <button
+          type="button"
+          onClick={() => setPointType('all')}
+          className={`py-1 px-2 rounded-lg transition-all text-center cursor-pointer ${
+            isAllTypes
+              ? 'bg-white text-zinc-900 shadow-2xs font-bold'
+              : 'text-zinc-500 hover:text-zinc-800'
+          }`}
+        >
+          Wszystkie
+        </button>
+        <button
+          type="button"
+          onClick={() => setPointType('automaty')}
+          className={`py-1 px-2 rounded-lg transition-all text-center flex items-center justify-center gap-1 cursor-pointer ${
+            isAutomatyActive
+              ? 'bg-white text-zinc-900 shadow-2xs font-bold'
+              : 'text-zinc-500 hover:text-zinc-800'
+          }`}
+        >
+          <Clock className="w-3 h-3 text-amber-500 shrink-0" />
+          <span>Automaty 24/7</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setPointType('punkty')}
+          className={`py-1 px-2 rounded-lg transition-all text-center flex items-center justify-center gap-1 cursor-pointer ${
+            isPunktyActive
+              ? 'bg-white text-zinc-900 shadow-2xs font-bold'
+              : 'text-zinc-500 hover:text-zinc-800'
+          }`}
+        >
+          <Store className="w-3 h-3 text-blue-500 shrink-0" />
+          <span>Punkty i sklepy</span>
+        </button>
+      </div>
 
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => toggle(key)}
-                aria-pressed={isActive}
-                className={`shrink-0 whitespace-nowrap flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border shadow-2xs touch-target ${
-                  isActive
-                    ? highlight
-                      ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs font-semibold'
-                      : 'bg-zinc-900 text-white border-zinc-950 shadow-xs font-semibold'
-                    : highlight
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200/80 hover:bg-emerald-100 font-semibold'
-                    : 'bg-white text-zinc-700 border-zinc-200/80 hover:border-zinc-300 hover:bg-zinc-50'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
-        {/* Subtelny gradient wskazujący możliwość przewijania w prawo */}
-        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-zinc-50/90 to-transparent" />
+      {/* Szybkie filtry usługowe */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        {serviceChips.map((chip) => {
+          const Icon = chip.icon;
+          const active = filters[chip.key];
+
+          return (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={() => toggle(chip.key)}
+              aria-pressed={active}
+              className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                active
+                  ? 'bg-zinc-900 border-zinc-900 text-white shadow-2xs'
+                  : 'bg-white border-zinc-200/80 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
+              }`}
+            >
+              <Icon className={`w-3 h-3 ${active ? 'text-white' : 'text-zinc-400'}`} />
+              <span>{chip.label}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, MapPin, Crosshair, X, Loader2, Sparkles } from 'lucide-react';
+import { Search, MapPin, Crosshair, X, Loader2, Navigation, Copy, Check } from 'lucide-react';
 import { searchAddressPhoton, GeocodingResult } from '../services/geocoding';
 import { ParcelPoint, CARRIER_CONFIG } from '../types/parcel';
+import { copyToClipboard } from '../services/clipboard';
 
 interface SearchBarProps {
   onSelectCoordinates: (lat: number, lng: number, label: string) => void;
@@ -10,6 +11,16 @@ interface SearchBarProps {
   points: ParcelPoint[];
   onSelectPoint: (point: ParcelPoint) => void;
 }
+
+const POPULAR_CITIES = [
+  { name: 'Warszawa', lat: 52.2297, lng: 21.0122 },
+  { name: 'Kraków', lat: 50.0647, lng: 19.9450 },
+  { name: 'Katowice', lat: 50.2649, lng: 19.0238 },
+  { name: 'Wrocław', lat: 51.1079, lng: 17.0385 },
+  { name: 'Poznań', lat: 52.4064, lng: 16.9252 },
+  { name: 'Gdańsk', lat: 54.3520, lng: 18.6466 },
+  { name: 'Łódź', lat: 51.7592, lng: 19.4560 },
+];
 
 export const SearchBar: React.FC<SearchBarProps> = ({
   onSelectCoordinates,
@@ -23,6 +34,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   const [matchingPoints, setMatchingPoints] = useState<ParcelPoint[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -48,6 +60,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         e.preventDefault();
         inputRef.current?.focus();
         inputRef.current?.select();
+        setIsOpen(true);
+      }
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+        inputRef.current?.blur();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -60,11 +77,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     if (clean.length < 2) {
       setSuggestions([]);
       setMatchingPoints([]);
-      setIsOpen(false);
       return;
     }
 
-    // 1. Natychmiastowe dopasowanie lokalne punktów po kodzie lub nazwie (z przerwaniem po znalezieniu 4)
+    // 1. Natychmiastowe dopasowanie lokalne punktów po kodzie lub nazwie (z wczesnym wyjściem)
     const lower = clean.toLowerCase();
     const localMatches: ParcelPoint[] = [];
     for (let i = 0; i < points.length; i++) {
@@ -80,9 +96,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     }
 
     setMatchingPoints(localMatches);
-    if (localMatches.length > 0) {
-      setIsOpen(true);
-    }
+    setIsOpen(true);
 
     // 2. Wyszukiwanie adresowe z debounce
     setIsLoading(true);
@@ -111,145 +125,214 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   }, [query, points]);
 
   const handleSelectSuggestion = (item: GeocodingResult) => {
-    onSelectCoordinates(item.lat, item.lng, item.title);
-    setQuery(item.title);
+    const label = item.subtitle ? `${item.title}, ${item.subtitle}` : item.title;
+    setQuery(label);
     setIsOpen(false);
+    onSelectCoordinates(item.lat, item.lng, label);
   };
 
-  const handleSelectPointMatch = (point: ParcelPoint) => {
-    onSelectPoint(point);
-    setQuery(`${point.code} (${point.name})`);
+  const handleSelectLocalPoint = (point: ParcelPoint) => {
+    setQuery(point.code);
     setIsOpen(false);
+    onSelectPoint(point);
   };
+
+  const handleCopyCodeDirect = (e: React.MouseEvent, point: ParcelPoint) => {
+    e.stopPropagation();
+    copyToClipboard(point.code);
+    setCopiedId(point.id);
+    setTimeout(() => setCopiedId(null), 1500);
+  };
+
+  const handleClear = () => {
+    setQuery('');
+    setSuggestions([]);
+    setMatchingPoints([]);
+    setIsOpen(false);
+    inputRef.current?.focus();
+  };
+
+  const showQuickMenu = isOpen && query.trim().length < 2;
 
   return (
     <div ref={containerRef} className="relative w-full">
-      <div className="relative flex items-center bg-white rounded-xl shadow-xs border border-zinc-200/90 hover:border-zinc-300 focus-within:border-zinc-800 focus-within:ring-2 focus-within:ring-zinc-800/10 transition-all">
-        <div className="pl-3.5 text-zinc-400 shrink-0">
-          {isLoading ? (
-            <Loader2 className="w-4 h-4 animate-spin text-zinc-700" />
-          ) : (
-            <Search className="w-4 h-4" />
-          )}
-        </div>
+      <div className="relative flex items-center">
+        <Search className="absolute left-3 w-4 h-4 text-zinc-400 pointer-events-none" />
 
         <input
           ref={inputRef}
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => {
-            if (suggestions.length > 0 || matchingPoints.length > 0) setIsOpen(true);
-          }}
-          placeholder="Wpisz adres, miasto lub kod..."
-          aria-label="Wyszukaj punkt, adres lub miasto w Polsce"
-          className="w-full py-2.5 pl-2.5 pr-12 sm:pr-20 text-sm bg-transparent outline-none text-zinc-900 placeholder:text-zinc-400 font-normal"
+          onFocus={() => setIsOpen(true)}
+          placeholder="Wpisz miasto, adres lub kod punktu..."
+          aria-label="Wyszukaj adres lub kod punktu paczkowego w Polsce"
+          className="w-full pl-9 pr-20 py-2.5 bg-white border border-zinc-200/90 rounded-xl text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-zinc-900 transition-all shadow-2xs"
         />
 
-        <div className="absolute right-1.5 flex items-center gap-1">
-          {query && (
+        <div className="absolute right-2 flex items-center gap-1">
+          {query.length > 0 && (
             <button
               type="button"
-              onClick={() => {
-                setQuery('');
-                setSuggestions([]);
-                setMatchingPoints([]);
-                setIsOpen(false);
-              }}
-              aria-label="Wyczyść zapytanie"
-              className="p-1 text-zinc-400 hover:text-zinc-600 rounded-lg hover:bg-zinc-100 transition-colors touch-target flex items-center justify-center"
+              onClick={handleClear}
+              aria-label="Wyczyść wyszukiwanie"
+              className="p-1 text-zinc-400 hover:text-zinc-600 rounded-md transition-colors cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
 
-          {/* Przycisk GPS: Moja lokalizacja w stylu natywnego systemu nawigacji */}
+          {isLoading && (
+            <Loader2 className="w-3.5 h-3.5 text-zinc-400 animate-spin mr-1" />
+          )}
+
           <button
             type="button"
             onClick={onLocateUser}
             disabled={isLocating}
-            aria-label="Moja lokalizacja (GPS)"
-            title="Znajdź punkty w mojej lokalizacji (GPS)"
-            className={`p-1.5 px-2 rounded-lg transition-all touch-target flex items-center gap-1 border active:scale-95 ${
-              isLocating
-                ? 'bg-amber-50 text-amber-800 border-amber-300 animate-pulse'
-                : 'bg-zinc-100 hover:bg-zinc-200/80 text-zinc-700 border-zinc-200/80 shadow-2xs'
-            }`}
+            aria-label="Moja lokalizacja GPS"
+            title="Użyj mojej lokalizacji GPS"
+            className="flex items-center gap-1 px-2 py-1 text-[11px] font-bold bg-zinc-100 hover:bg-zinc-200/80 active:bg-zinc-300 text-zinc-800 rounded-lg transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
           >
             {isLocating ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-700" />
             ) : (
               <Crosshair className="w-3.5 h-3.5 text-zinc-700" />
             )}
-            <span className="text-[11px] font-semibold hidden sm:inline text-zinc-700">GPS</span>
+            <span className="hidden sm:inline">GPS</span>
           </button>
         </div>
       </div>
 
-      {/* Menu podpowiedzi wyszukiwania */}
+      {/* Menu podpowiedzi */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-zinc-200/90 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150 max-h-[70dvh] overflow-y-auto">
-          {/* Dopasowania bezpośrednie kodów punktów */}
-          {matchingPoints.length > 0 && (
-            <div className="p-2 border-b border-zinc-100 bg-zinc-50/70">
-              <div className="text-[11px] font-bold text-zinc-700 px-3 py-1 flex items-center gap-1.5 uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                Dopasowane punkty:
+        <div className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-xl shadow-xl border border-zinc-200/90 overflow-hidden z-50 text-xs text-zinc-800 divide-y divide-zinc-100 animate-in fade-in-50 duration-150 max-h-[70vh] overflow-y-auto">
+          {/* Menu startowe: GPS + szybkie miasta gdy brak wpisanego tekstu */}
+          {showQuickMenu && (
+            <div className="p-3 space-y-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  onLocateUser();
+                }}
+                className="w-full flex items-center gap-2.5 p-2 rounded-lg bg-zinc-50 hover:bg-zinc-100 text-left font-semibold text-zinc-900 transition-colors cursor-pointer"
+              >
+                <div className="w-7 h-7 rounded-md bg-zinc-900 text-white flex items-center justify-center shrink-0">
+                  <Navigation className="w-3.5 h-3.5" />
+                </div>
+                <div>
+                  <div className="text-xs">Użyj mojej lokalizacji GPS</div>
+                  <div className="text-[10px] text-zinc-500 font-normal">Wyświetl punkty paczkowe w promieniu kilku minut</div>
+                </div>
+              </button>
+
+              <div>
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1 px-1">
+                  Popularne miasta w Polsce
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {POPULAR_CITIES.map((c) => (
+                    <button
+                      key={c.name}
+                      type="button"
+                      onClick={() => {
+                        setQuery(c.name);
+                        setIsOpen(false);
+                        onSelectCoordinates(c.lat, c.lng, c.name);
+                      }}
+                      className="px-2.5 py-1 bg-zinc-100 hover:bg-zinc-200/80 rounded-lg text-xs font-medium text-zinc-700 transition-colors cursor-pointer"
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
               </div>
-              {matchingPoints.map((point) => {
-                const conf = CARRIER_CONFIG[point.carrier];
-                return (
-                  <button
-                    key={point.id}
-                    type="button"
-                    onClick={() => handleSelectPointMatch(point)}
-                    className="w-full px-3 py-2 text-left rounded-xl hover:bg-white transition-colors flex items-center justify-between gap-2 group border border-transparent hover:border-zinc-200/70"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${conf.badgeBg}`}>
-                          {conf.shortName}
-                        </span>
-                        <span className="font-mono text-xs font-bold text-zinc-900 group-hover:text-amber-600">
-                          {point.code}
-                        </span>
-                      </div>
-                      <div className="text-xs text-zinc-600 truncate mt-0.5">
-                        {point.name} • {point.city}, {point.street}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
             </div>
           )}
 
-          {/* Podpowiedzi adresowe z Photona */}
+          {/* Sekcja 1: Dopasowane kody punktów paczkowych */}
+          {matchingPoints.length > 0 && (
+            <div className="p-2">
+              <div className="px-2 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
+                <span>Punkty i Paczkomaty</span>
+                <span className="text-zinc-400 font-normal">1-kliknięcie kopiuje</span>
+              </div>
+              <div className="space-y-1">
+                {matchingPoints.map((point) => {
+                  const carrier = CARRIER_CONFIG[point.carrier];
+                  const isCopied = copiedId === point.id;
+
+                  return (
+                    <div
+                      key={point.id}
+                      className="w-full flex items-center justify-between gap-1.5 p-1 rounded-lg hover:bg-zinc-50 transition-colors"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleSelectLocalPoint(point)}
+                        className="flex-1 flex items-center gap-2 px-1.5 py-1 text-left min-w-0 cursor-pointer rounded-md focus:outline-none focus:bg-zinc-100"
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: carrier.brandColor }}
+                        />
+                        <span className="font-mono font-bold text-zinc-900 shrink-0">
+                          {point.code}
+                        </span>
+                        <span className="text-zinc-500 truncate text-[11px]">
+                          {point.name}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={(e) => handleCopyCodeDirect(e, point)}
+                        aria-label={`Kopiuj kod ${point.code}`}
+                        className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold transition-all cursor-pointer ${
+                          isCopied
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
+                        }`}
+                      >
+                        {isCopied ? <Check className="w-2.5 h-2.5 text-emerald-600" /> : <Copy className="w-2.5 h-2.5 text-zinc-400" />}
+                        <span>{isCopied ? 'Skopiowano' : 'Kopiuj'}</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Sekcja 2: Propozycje adresów Photon */}
           {suggestions.length > 0 && (
             <div className="p-2">
-              <div className="text-[11px] font-bold text-zinc-400 px-3 py-1 uppercase tracking-wider">
-                Miejscowości i ulice:
+              <div className="px-2 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+                Adresy i lokalizacje
               </div>
-              {suggestions.map((item, idx) => (
-                <button
-                  key={`${item.lat}_${item.lng}_${idx}`}
-                  type="button"
-                  onClick={() => handleSelectSuggestion(item)}
-                  className="w-full px-3 py-2.5 text-left rounded-xl hover:bg-zinc-50 transition-colors flex items-center gap-3 group"
-                >
-                  <MapPin className="w-4 h-4 text-zinc-400 group-hover:text-rose-500 shrink-0" />
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-zinc-900 truncate group-hover:text-zinc-950">
-                      {item.title}
+              <div className="space-y-0.5">
+                {suggestions.map((item, idx) => (
+                  <button
+                    key={`${item.lat}-${item.lng}-${idx}`}
+                    type="button"
+                    onClick={() => handleSelectSuggestion(item)}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-zinc-50 transition-colors cursor-pointer text-left"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="font-semibold text-zinc-900 truncate">{item.title}</div>
+                      {item.subtitle && <div className="text-[11px] text-zinc-500 truncate">{item.subtitle}</div>}
                     </div>
-                    {item.subtitle && (
-                      <div className="text-xs text-zinc-500 truncate">
-                        {item.subtitle}
-                      </div>
-                    )}
-                  </div>
-                </button>
-              ))}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!isLoading && query.trim().length >= 2 && matchingPoints.length === 0 && suggestions.length === 0 && (
+            <div className="p-4 text-center text-zinc-400 text-xs">
+              Nie znaleziono adresu ani punktu o podanej nazwie
             </div>
           )}
         </div>
