@@ -157,41 +157,38 @@ export const App: React.FC = () => {
     });
   }, [allPoints, selectedCarriers, featureFilters, favoriteIds]);
 
-  // Sortowanie punktów po odległości
+  // Sortowanie punktów po odległości z wykorzystaniem szybkiego indeksu przestrzennego
   const sortedPointsWithDistance = useMemo<Array<{ point: ParcelPoint; distanceKm?: number }>>(() => {
     const center = userLocation || (selectedPoint ? { lat: selectedPoint.lat, lng: selectedPoint.lng } : null);
     if (!center) {
       return filteredPoints.map((point) => ({ point, distanceKm: undefined }));
     }
 
-    return filteredPoints
-      .map((point) => {
-        const R = 6371;
-        const dLat = ((point.lat - center.lat) * Math.PI) / 180;
-        const dLng = ((point.lng - center.lng) * Math.PI) / 180;
-        const a =
-          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-          Math.cos((center.lat * Math.PI) / 180) *
-            Math.cos((point.lat * Math.PI) / 180) *
-            Math.sin(dLng / 2) *
-            Math.sin(dLng / 2);
-        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        const distanceKm = Math.round(R * c * 100) / 100;
+    // Wykorzystaj indeks KDBush dla natychmiastowego znalezienia najbliższych 150 punktów
+    const nearest = parcelDataLoader.findNearest(center.lat, center.lng, 150);
+    const nearestFiltered = nearest.filter(({ point }) => {
+      if (!selectedCarriers.includes(point.carrier)) return false;
+      if (featureFilters.onlyCanSend && !point.canSend) return false;
+      if (featureFilters.only247 && !point.is247) return false;
+      if (featureFilters.onlyAutomaty && point.kind !== 'automat') return false;
+      if (featureFilters.onlyPunkty && point.kind !== 'punkt_partnerski') return false;
+      if (featureFilters.onlyPlacowki && point.kind !== 'placowka_pocztowa') return false;
+      if (featureFilters.onlyCard && !point.cardPayment) return false;
+      if (featureFilters.onlyLabelFree && !point.labelFree) return false;
+      if (featureFilters.onlyFavorites && !favoriteIds.includes(point.id)) return false;
+      return true;
+    });
 
-        return { point, distanceKm };
-      })
-      .sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0));
-  }, [filteredPoints, userLocation, selectedPoint]);
+    return nearestFiltered;
+  }, [filteredPoints, userLocation, selectedPoint, selectedCarriers, featureFilters, favoriteIds]);
 
-  // Wykrywanie punktów współlokalizowanych dla wybranego punktu
+  // Wykrywanie punktów współlokalizowanych dla wybranego punktu z indeksu przestrzennego
   const stackedPointsForSelected = useMemo<ParcelPoint[]>(() => {
     if (!selectedPoint) return [];
-    return allPoints.filter((p) => {
-      const dLat = (p.lat - selectedPoint.lat) * 111.32;
-      const dLng = (p.lng - selectedPoint.lng) * (111.32 * Math.cos((p.lat * Math.PI) / 180));
-      return Math.sqrt(dLat * dLat + dLng * dLng) * 1000 <= 15;
-    });
-  }, [selectedPoint, allPoints]);
+    // W promieniu 25 metrów (0.025 km)
+    const nearby = parcelDataLoader.findNearest(selectedPoint.lat, selectedPoint.lng, 15, 0.025);
+    return nearby.map((n) => n.point);
+  }, [selectedPoint]);
 
   const handleSelectPoint = useCallback((point: ParcelPoint) => {
     setSelectedPoint(point);

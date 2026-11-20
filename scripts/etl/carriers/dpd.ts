@@ -1,19 +1,27 @@
 import { ParcelPoint } from '../../../src/types/parcel';
 import { isInPoland, normalizePostalCode, roundCoord } from '../normalize';
 
-interface OSMElement {
-  type: string;
-  id: number;
+interface DPDPudoItem {
+  id: string;
+  name: string;
   lat: number;
-  lon: number;
-  tags?: Record<string, string>;
+  lng: number;
+  enabled?: boolean;
+  pudoType?: string;
+  isSwipBox?: boolean;
+  isSwipBoxInfinity?: boolean;
+  isForeignParcelLocker?: boolean;
+  isWithoutPinPad?: boolean;
+  partner?: string | null;
+  isZabkaPoint?: boolean;
 }
 
 export async function fetchDPDPoints(apiKey?: string): Promise<ParcelPoint[]> {
   const points: ParcelPoint[] = [];
   const now = new Date().toISOString();
+  console.log('  [DPD] Rozpoczynam pobieranie bazy DPD Polska...');
 
-  // Tryb z kluczem DPD API (jeśli przekazano)
+  // 1. Tryb z kluczem partnerskim DPD API (jeśli przekazano w Secrets)
   if (apiKey) {
     try {
       const url = 'https://mypudo.dpd.com.pl/api/pudo/find';
@@ -52,67 +60,78 @@ export async function fetchDPDPoints(apiKey?: string): Promise<ParcelPoint[]> {
             updatedAt: now,
           });
         }
-        if (points.length > 0) return points;
+        if (points.length > 0) {
+          console.log(`  [DPD] Pobrano ${points.length} punktów z oficjalnego MyPudo API.`);
+          return points;
+        }
       }
     } catch (err) {
-      console.warn('[DPD API] Fallback do OSM z powodu błędu:', err);
+      console.warn('  [DPD API] Błąd pobierania MyPudo API:', err);
     }
   }
 
-  // Tryb Zero-Config: Overpass API OSM dla DPD w Polsce
+  // 2. Oficjalne ogólnopolskie API PudoFinder DPD (Zero-Config, cała Polska)
   try {
-    const query = `
-      [out:json][timeout:25];
-      area["ISO3166-1"="PL"][admin_level=2]->.pl;
-      (
-        node["amenity"="parcel_locker"]["brand"~"DPD",i](area.pl);
-        node["amenity"="parcel_locker"]["operator"~"DPD",i](area.pl);
-        node["post_office"="post_partner"]["operator"~"DPD",i](area.pl);
-      );
-      out center 1500;
-    `;
-    const res = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      body: `data=${encodeURIComponent(query)}`,
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    const url = 'https://pudofinder.dpd.com.pl/ajax/search/ab2379af98b02ed96c53cdd80a90814b?lang=pl';
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
+        'X-Requested-With': 'XMLHttpRequest',
+        'Referer': 'https://pudofinder.dpd.com.pl/widget?key=ab2379af98b02ed96c53cdd80a90814b',
+        'Accept': 'application/json, text/javascript, */*; q=0.01'
+      }
     });
 
     if (res.ok) {
-      const data = await res.json() as { elements?: OSMElement[] };
-      for (const el of data.elements || []) {
-        const lat = roundCoord(el.lat);
-        const lng = roundCoord(el.lon);
+      const data = await res.json() as Record<string, DPDPudoItem>;
+      const items = Object.values(data);
+      console.log(`  [DPD] Odebrano ${items.length} punktów z PudoFinder DPD, normalizuję...`);
+
+      for (const item of items) {
+        if (!item.id || item.enabled === false) continue;
+        const code = String(item.id).trim();
+
+        const lat = roundCoord(item.lat);
+        const lng = roundCoord(item.lng);
         if (!isInPoland(lat, lng)) continue;
 
-        const tags = el.tags || {};
-        const code = tags['ref'] || tags['ref:pudo'] || `PL${el.id.toString().slice(-5)}`;
-        const isAutomat = tags['amenity'] === 'parcel_locker';
+        const nameLower = (item.name || '').toLowerCase();
+        const isAutomat = Boolean(
+          item.isSwipBox ||
+          item.isSwipBoxInfinity ||
+          item.pudoType === '200' ||
+          nameLower.includes('automat') ||
+          nameLower.includes('station')
+        );
 
         points.push({
           id: `dpd:${code}`,
           code,
           carrier: 'dpd',
           kind: isAutomat ? 'automat' : 'punkt_partnerski',
-          name: tags['name'] || (isAutomat ? `Automat DPD Pickup Station ${code}` : `Punkt DPD Pickup ${code}`),
-          street: tags['addr:street'] || '',
-          buildingNumber: tags['addr:housenumber'] || '',
-          postalCode: normalizePostalCode(tags['addr:postcode']),
-          city: tags['addr:city'] || '',
+          name: item.name || (isAutomat ? `Automat DPD Pickup Station ${code}` : `Punkt DPD Pickup ${code}`),
+          street: '',
+          buildingNumber: '',
+          postalCode: '',
+          city: '',
           lat,
           lng,
-          openingHours: isAutomat ? 'Całodobowo (24/7)' : (tags['opening_hours'] || 'Pn–Pt 08:00–18:00'),
-          is247: isAutomat || tags['opening_hours'] === '24/7',
+          openingHours: isAutomat ? 'Całodobowo (24/7)' : 'Pn–Pt 08:00–19:00',
+          is247: isAutomat,
           canSend: true,
           canCollect: true,
-          labelFree: false,
+          labelFree: isAutomat,
           cardPayment: true,
-          source: 'osm',
+          source: 'official_api',
           updatedAt: now,
         });
       }
+
+      console.log(`  [DPD] Zakończono: ${points.length} działających punktów DPD.`);
+      if (points.length > 0) return points;
     }
   } catch (err) {
-    console.warn('[DPD OSM] Ostrzeżenie przy odpytywaniu Overpass:', err);
+    console.warn('  [DPD PudoFinder] Ostrzeżenie przy pobieraniu API:', err);
   }
 
   return points;

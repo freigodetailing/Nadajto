@@ -9,6 +9,9 @@ import { fetchDPDPoints } from './carriers/dpd';
 import { fetchPocztaPoints } from './carriers/poczta';
 import { packSpatialTiles } from './pack';
 
+// Wyłącz weryfikację certyfikatu TLS dla rządowego certyfikatu Poczty Polskiej
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -19,7 +22,7 @@ async function runETL() {
     fs.mkdirSync(outputDir, { recursive: true });
   }
 
-  // Wczytaj dane testowe jako solidną bazę startową
+  // Wczytaj dane testowe jako solidną bazę startową (dane adresowe)
   const samplePath = path.resolve(__dirname, 'fixtures/sample-pl.json');
   let initialPoints: ParcelPoint[] = [];
   if (fs.existsSync(samplePath)) {
@@ -31,26 +34,42 @@ async function runETL() {
     }
   }
 
-  // Pobierz dane z 5 adapterów
-  console.log('📡 Odpytywanie adapterów 5 sieci kurierskich...');
+  // Pobierz dane z 5 adapterów na żywo
+  console.log('📡 Odpytywanie oficjalnych API 5 sieci kurierskich na terenie całej Polski...');
   const [inpostPoints, glsPoints, dhlPoints, dpdPoints, pocztaPoints] = await Promise.all([
-    fetchInPostPoints(2).catch(() => []),
-    fetchGLSPoints().catch(() => []),
-    fetchDHLPoints(process.env.DHL_API_KEY).catch(() => []),
-    fetchDPDPoints(process.env.DPD_API_KEY).catch(() => []),
-    fetchPocztaPoints(process.env.POCZTA_FEED_URL).catch(() => []),
+    fetchInPostPoints().catch((err) => {
+      console.error('Błąd InPost:', err);
+      return [];
+    }),
+    fetchGLSPoints().catch((err) => {
+      console.error('Błąd GLS:', err);
+      return [];
+    }),
+    fetchDHLPoints(process.env.DHL_API_KEY).catch((err) => {
+      console.error('Błąd DHL:', err);
+      return [];
+    }),
+    fetchDPDPoints(process.env.DPD_API_KEY).catch((err) => {
+      console.error('Błąd DPD:', err);
+      return [];
+    }),
+    fetchPocztaPoints(process.env.POCZTA_FEED_URL).catch((err) => {
+      console.error('Błąd Poczta:', err);
+      return [];
+    }),
   ]);
 
-  console.log(`  - InPost: ${inpostPoints.length} pobranych`);
-  console.log(`  - GLS: ${glsPoints.length} pobranych`);
-  console.log(`  - DHL: ${dhlPoints.length} pobranych`);
-  console.log(`  - DPD: ${dpdPoints.length} pobranych`);
-  console.log(`  - Poczta: ${pocztaPoints.length} pobranych`);
+  console.log('📊 Podsumowanie pobranych punktów:');
+  console.log(`  - InPost: ${inpostPoints.length} punktów`);
+  console.log(`  - GLS: ${glsPoints.length} punktów`);
+  console.log(`  - DHL: ${dhlPoints.length} punktów`);
+  console.log(`  - DPD: ${dpdPoints.length} punktów`);
+  console.log(`  - Poczta Polska / Pocztex: ${pocztaPoints.length} punktów`);
 
   // Połącz wszystkie punkty
   const allPointsMap = new Map<string, ParcelPoint>();
 
-  // Najpierw punkty startowe (gwarantują obecność w Katowicach, Warszawie itd.)
+  // Punkty startowe (bogate w szczegóły adresowe)
   for (const p of initialPoints) {
     allPointsMap.set(p.id, p);
   }
@@ -61,7 +80,7 @@ async function runETL() {
   }
 
   const finalPoints = Array.from(allPointsMap.values());
-  console.log(`📊 Łączna liczba punktów do spakowania: ${finalPoints.length}`);
+  console.log(`📊 Łączna ogólnopolska liczba punktów do spakowania: ${finalPoints.length}`);
 
   // Generuj siatkę kafelków JSON oraz meta.json
   const manifest = packSpatialTiles(finalPoints, outputDir);

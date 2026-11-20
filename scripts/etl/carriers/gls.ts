@@ -2,43 +2,54 @@ import { ParcelPoint } from '../../../src/types/parcel';
 import { isInPoland, normalizePostalCode, roundCoord } from '../normalize';
 
 interface GLSItemRaw {
-  id?: string | number;
+  id?: string;
+  goldId?: number;
   name?: string;
-  ctry?: string;
-  zip?: string;
-  city?: string;
-  address?: string;
-  lat?: number | string;
-  lng?: number | string;
-  type?: string;
-  features?: string[];
   contact?: {
-    email?: string;
-    phone?: string;
+    countryCode?: string;
+    postalCode?: string;
+    city?: string;
+    address?: string;
   };
-  openings?: Record<string, string>;
+  location?: [number, number]; // [lat, lng]
+  hours?: (number | string)[][];
+  features?: string[];
+  type?: string;
+  hasWheelchairAccess?: boolean;
 }
 
 export async function fetchGLSPoints(): Promise<ParcelPoint[]> {
   const points: ParcelPoint[] = [];
   const now = new Date().toISOString();
+  console.log('  [GLS] Rozpoczynam pobieranie bazy GLS Poland...');
 
   try {
     const url = 'https://map.gls-hungary.com/data/deliveryPoints/pl.json';
-    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-    if (!res.ok) return [];
+    const res = await fetch(url, {
+      headers: {
+        'Accept': 'application/json',
+        'User-Agent': 'PaczkoMapa/1.0 (kontakt@paczkamapa.pl)'
+      }
+    });
+
+    if (!res.ok) {
+      console.warn(`  [GLS] Odpowiedź HTTP ${res.status}`);
+      return [];
+    }
 
     const data = await res.json() as { items?: GLSItemRaw[] };
     const items = data.items || [];
+    console.log(`  [GLS] Odebrano ${items.length} surowych rekordów, przetwarzam...`);
 
     for (const item of items) {
-      if (!item.id) continue;
-      const code = String(item.id).trim();
+      if (!item.id || !item.location || !Array.isArray(item.location)) continue;
 
-      const latNum = typeof item.lat === 'number' ? item.lat : parseFloat(item.lat || '0');
-      const lngNum = typeof item.lng === 'number' ? item.lng : parseFloat(item.lng || '0');
-      const lat = roundCoord(latNum);
-      const lng = roundCoord(lngNum);
+      const rawId = String(item.id).trim();
+      // Kod punktu to 10-cyfrowy identyfikator np. 6100025800
+      const code = rawId.replace(/^GLS_PL-/, '').trim();
+
+      const lat = roundCoord(item.location[0]);
+      const lng = roundCoord(item.location[1]);
 
       if (!isInPoland(lat, lng)) continue;
 
@@ -60,10 +71,10 @@ export async function fetchGLSPoints(): Promise<ParcelPoint[]> {
         carrier: 'gls',
         kind: isAutomat ? 'automat' : 'punkt_partnerski',
         name: item.name || (isAutomat ? `Automat GLS ${code}` : `Punkt GLS ParcelShop ${code}`),
-        street: item.address || '',
+        street: item.contact?.address || '',
         buildingNumber: '',
-        postalCode: normalizePostalCode(item.zip),
-        city: item.city || '',
+        postalCode: normalizePostalCode(item.contact?.postalCode),
+        city: item.contact?.city || '',
         lat,
         lng,
         locationHint: undefined,
@@ -78,8 +89,9 @@ export async function fetchGLSPoints(): Promise<ParcelPoint[]> {
       });
     }
   } catch (err) {
-    console.warn('[GLS ETL] Ostrzeżenie przy pobieraniu API:', err);
+    console.warn('  [GLS ETL] Ostrzeżenie przy pobieraniu API:', err);
   }
 
+  console.log(`  [GLS] Zakończono: ${points.length} działających punktów GLS.`);
   return points;
 }

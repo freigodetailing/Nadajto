@@ -27,11 +27,13 @@ export class ParcelDataLoader {
       console.warn('Nie udało się pobrać meta.json:', e);
     }
 
-    const knownTiles = ['34_20', '34_21', '35_20', '35_21', '36_20', '36_21'];
+    const tilesToLoad = this.manifest?.tiles && this.manifest.tiles.length > 0
+      ? this.manifest.tiles
+      : ['34_20', '34_21', '35_20', '35_21', '36_20', '36_21'];
     const loadedPoints: ParcelPoint[] = [];
 
     await Promise.all(
-      knownTiles.map(async (tileId) => {
+      tilesToLoad.map(async (tileId) => {
         try {
           const res = await fetch(`${this.baseUrl}data/tiles/${tileId}.json`);
           if (res.ok) {

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { setWorkerUrl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -81,6 +81,8 @@ export const MapView: React.FC<MapViewProps> = ({
       map.remove();
     };
   }, []);
+
+  const pointsMap = useMemo(() => new Map(points.map((p) => [p.id, p])), [points]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -191,7 +193,7 @@ export const MapView: React.FC<MapViewProps> = ({
       map.on('click', 'unclustered-point', (e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
         if (!e.features || e.features.length === 0) return;
         const pointId = e.features[0].properties?.id;
-        const target = points.find((p) => p.id === pointId);
+        const target = pointsMap.get(pointId);
         if (target) {
           onSelectPoint(target);
         }

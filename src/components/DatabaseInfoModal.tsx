@@ -82,7 +82,8 @@ export const DatabaseInfoModal: React.FC<DatabaseInfoModalProps> = ({
               {carriers.map((c) => {
                 const conf = CARRIER_CONFIG[c];
                 const count = manifest?.carrierCounts?.[c] ?? 0;
-                const isOfficial = c === 'inpost' || c === 'gls';
+                const source = manifest?.sources?.[c] || 'official_api';
+                const isOfficial = source === 'official_api';
 
                 return (
                   <div

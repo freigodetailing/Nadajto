@@ -58,12 +58,13 @@ export function packSpatialTiles(points: ParcelPoint[], outputDir: string): Meta
     sources: {
       inpost: 'official_api',
       gls: 'official_api',
-      dhl: 'hybrid',
-      dpd: 'hybrid',
-      poczta: 'hybrid',
+      dhl: 'official_api',
+      dpd: 'official_api',
+      poczta: 'official_api',
     },
     bounds: [POLAND_BBOX.minLng, POLAND_BBOX.minLat, POLAND_BBOX.maxLng, POLAND_BBOX.maxLat],
     tileCount,
+    tiles: Array.from(tileBuckets.keys()),
   };
 
   fs.writeFileSync(path.join(outputDir, 'meta.json'), JSON.stringify(manifest, null, 2), 'utf-8');

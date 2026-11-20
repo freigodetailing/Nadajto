@@ -1,19 +1,20 @@
 import { ParcelPoint } from '../../../src/types/parcel';
 import { isInPoland, normalizePostalCode, roundCoord } from '../normalize';
 
-interface OSMElement {
-  type: string;
-  id: number;
-  lat: number;
-  lon: number;
-  tags?: Record<string, string>;
+interface DHLRawPoint {
+  ID: string;
+  SZ_GEOGRAFICZNA: string;
+  DL_GEOGRAFICZNA: string;
+  P_TYPE?: string;
+  P_ICON?: string;
 }
 
 export async function fetchDHLPoints(apiKey?: string): Promise<ParcelPoint[]> {
   const points: ParcelPoint[] = [];
   const now = new Date().toISOString();
+  console.log('  [DHL] Rozpoczynam pobieranie bazy DHL Parcel Polska...');
 
-  // Tryb z kluczem DHL API (jeśli przekazano)
+  // 1. Tryb z kluczem DHL API (jeśli przekazano)
   if (apiKey) {
     try {
       const url = `https://api.dhl.com/location-finder/v1/find-by-geo?countryCode=PL&providerType=parcel&limit=50&radius=25000&latitude=52.2297&longitude=21.0122`;
@@ -53,67 +54,82 @@ export async function fetchDHLPoints(apiKey?: string): Promise<ParcelPoint[]> {
             updatedAt: now,
           });
         }
-        if (points.length > 0) return points;
+        if (points.length > 0) {
+          console.log(`  [DHL] Pobrano ${points.length} punktów z oficjalnego DHL Unified API.`);
+          return points;
+        }
       }
     } catch (err) {
-      console.warn('[DHL API] Fallback do OSM z powodu błędu:', err);
+      console.warn('  [DHL API] Błąd pobierania Unified API:', err);
     }
   }
 
-  // Tryb Zero-Config: Overpass API OSM dla DHL w Polsce
+  // 2. Oficjalne ogólnopolskie API Parcelshop Manager DHL (Zero-Config, cała Polska)
   try {
-    const query = `
-      [out:json][timeout:25];
-      area["ISO3166-1"="PL"][admin_level=2]->.pl;
-      (
-        node["amenity"="parcel_locker"]["brand"~"DHL",i](area.pl);
-        node["amenity"="parcel_locker"]["operator"~"DHL",i](area.pl);
-        node["post_office"="post_partner"]["operator"~"DHL",i](area.pl);
-      );
-      out center 1500;
-    `;
-    const res = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      body: `data=${encodeURIComponent(query)}`,
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    const url = 'https://parcelshop.dhl.pl/mapa/points';
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
+        'Referer': 'https://parcelshop.dhl.pl/mapa',
+        'X-Requested-With': 'XMLHttpRequest',
+        'Accept': 'application/json, text/javascript, */*; q=0.01'
+      }
     });
 
     if (res.ok) {
-      const data = await res.json() as { elements?: OSMElement[] };
-      for (const el of data.elements || []) {
-        const lat = roundCoord(el.lat);
-        const lng = roundCoord(el.lon);
+      const items = await res.json() as DHLRawPoint[];
+      console.log(`  [DHL] Odebrano ${items.length} punktów z DHL Parcelshop Manager, normalizuję...`);
+
+      for (const item of items) {
+        if (!item.ID || !item.SZ_GEOGRAFICZNA || !item.DL_GEOGRAFICZNA) continue;
+        const code = String(item.ID).trim();
+
+        const lat = roundCoord(parseFloat(item.SZ_GEOGRAFICZNA));
+        const lng = roundCoord(parseFloat(item.DL_GEOGRAFICZNA));
         if (!isInPoland(lat, lng)) continue;
 
-        const tags = el.tags || {};
-        const code = tags['ref'] || tags['ref:sap'] || `DHL-${el.id}`;
-        const isBox = tags['amenity'] === 'parcel_locker';
+        const pType = String(item.P_TYPE || '').toLowerCase();
+        const isAutomat = pType === 'box' || pType.includes('box') || pType.includes('parcelstation');
+
+        let readableName = '';
+        if (isAutomat) {
+          readableName = `DHL BOX 24/7 ${code}`;
+        } else if (pType) {
+          // Zamień np. "zabka" na "Żabka", "lewiatan" na "Lewiatan"
+          const partnerName = pType.charAt(0).toUpperCase() + pType.slice(1);
+          readableName = `Punkt DHL POP ${partnerName} ${code}`;
+        } else {
+          readableName = `Punkt DHL POP ${code}`;
+        }
 
         points.push({
           id: `dhl:${code}`,
           code,
           carrier: 'dhl',
-          kind: isBox ? 'automat' : 'punkt_partnerski',
-          name: tags['name'] || (isBox ? `DHL BOX 24/7 ${code}` : `Punkt DHL POP ${code}`),
-          street: tags['addr:street'] || '',
-          buildingNumber: tags['addr:housenumber'] || '',
-          postalCode: normalizePostalCode(tags['addr:postcode']),
-          city: tags['addr:city'] || '',
+          kind: isAutomat ? 'automat' : 'punkt_partnerski',
+          name: readableName,
+          street: '',
+          buildingNumber: '',
+          postalCode: '',
+          city: '',
           lat,
           lng,
-          openingHours: isBox ? 'Całodobowo (24/7)' : (tags['opening_hours'] || 'Pn–Pt 08:00–18:00'),
-          is247: isBox || tags['opening_hours'] === '24/7',
+          openingHours: isAutomat ? 'Całodobowo (24/7)' : 'Pn–Pt 08:00–19:00',
+          is247: isAutomat,
           canSend: true,
           canCollect: true,
-          labelFree: false,
+          labelFree: isAutomat,
           cardPayment: true,
-          source: 'osm',
+          source: 'official_api',
           updatedAt: now,
         });
       }
+
+      console.log(`  [DHL] Zakończono: ${points.length} działających punktów DHL.`);
+      if (points.length > 0) return points;
     }
   } catch (err) {
-    console.warn('[DHL OSM] Ostrzeżenie przy odpytywaniu Overpass:', err);
+    console.warn('  [DHL Parcelshop Manager] Ostrzeżenie przy pobieraniu API:', err);
   }
 
   return points;

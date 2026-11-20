@@ -1,19 +1,20 @@
 import { ParcelPoint } from '../../../src/types/parcel';
 import { isInPoland, normalizeOpeningHours, normalizePostalCode, roundCoord } from '../normalize';
 
-interface OSMElement {
-  type: string;
-  id: number;
-  lat: number;
-  lon: number;
-  tags?: Record<string, string>;
+interface PocztaSimplePoint {
+  pointFunction?: string;
+  p: string; // numer PNI
+  y: number; // latitude
+  x: number; // longitude
+  t: string; // typ placówki (POCZTA, AUTOMAT_POCZTEX, ZABKA, etc.)
 }
 
 export async function fetchPocztaPoints(feedUrl?: string): Promise<ParcelPoint[]> {
   const points: ParcelPoint[] = [];
   const now = new Date().toISOString();
+  console.log('  [Poczta] Rozpoczynam pobieranie bazy Poczty Polskiej / Pocztex...');
 
-  // Tryb z opcjonalnym feedem XML/JSON
+  // 1. Tryb z opcjonalnym dedykowanym feedem e-Nadawcy
   if (feedUrl) {
     try {
       const res = await fetch(feedUrl);
@@ -52,68 +53,98 @@ export async function fetchPocztaPoints(feedUrl?: string): Promise<ParcelPoint[]
             updatedAt: now,
           });
         }
-        if (points.length > 0) return points;
+        if (points.length > 0) {
+          console.log(`  [Poczta] Pobrano ${points.length} punktów z dedykowanego feedu.`);
+          return points;
+        }
       }
     } catch (err) {
-      console.warn('[Poczta Feed] Fallback do OSM z powodu błędu:', err);
+      console.warn('  [Poczta Feed] Ostrzeżenie przy pobieraniu feedu:', err);
     }
   }
 
-  // Tryb Zero-Config: Overpass API OSM dla Poczty Polskiej i automatów Pocztex
+  // 2. Oficjalne ogólnopolskie API Pocztex / Poczta Polska (Zero-Config, cała Polska)
   try {
-    const query = `
-      [out:json][timeout:25];
-      area["ISO3166-1"="PL"][admin_level=2]->.pl;
-      (
-        node["amenity"="post_office"]["brand"~"Poczta Polska",i](area.pl);
-        node["amenity"="post_office"]["operator"~"Poczta Polska",i](area.pl);
-        node["amenity"="parcel_locker"]["brand"~"Pocztex",i](area.pl);
-        node["amenity"="parcel_locker"]["operator"~"Poczta Polska",i](area.pl);
-      );
-      out center 1500;
-    `;
-    const res = await fetch('https://overpass-api.de/api/interpreter', {
+    const url = 'https://mapa.ecommerce.poczta-polska.pl/widget/pickuppoints/json/getAllSimpleType';
+    const availableTypes = [
+      "POCZTA","ORLEN","AUTOMAT_POCZTOWY","AUTOMAT_POCZTEX","RUCH","ZABKA",
+      "FRESHMARKET","AUTOMAT_BIEDRONKA","AUTOMAT_CARREFOUR","AUTOMAT_PLACOWKA",
+      "AUTOMAT_SPOLEM","SKRZYNKA_POCZTOWA","AUTOMAT_LEWIATAN","LEWIATAN","ABC",
+      "DELIKATESY_CENTRUM","BIEDRONKA","KAUFLAND","GROSZEK","ARHELAN",
+      "AUTOMAT_POINTPACK","DUZY_BEN","EURO"
+    ];
+
+    const payload = {
+      type: ["PUNKTY", "AUTOMATY"],
+      oldTypes: availableTypes,
+      payOnPickup: false,
+      payOnPickupMax: null,
+      pointFunction: null
+    };
+
+    const res = await fetch(url, {
       method: 'POST',
-      body: `data=${encodeURIComponent(query)}`,
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      },
+      body: JSON.stringify(payload)
     });
 
     if (res.ok) {
-      const data = await res.json() as { elements?: OSMElement[] };
-      for (const el of data.elements || []) {
-        const lat = roundCoord(el.lat);
-        const lng = roundCoord(el.lon);
+      const data = await res.json() as PocztaSimplePoint[];
+      console.log(`  [Poczta] Odebrano ${data.length} punktów z oficjalnego API Pocztex, normalizuję...`);
+
+      for (const item of data) {
+        if (!item.p) continue;
+        const pni = String(item.p).trim();
+
+        const lat = roundCoord(item.y);
+        const lng = roundCoord(item.x);
         if (!isInPoland(lat, lng)) continue;
 
-        const tags = el.tags || {};
-        const pni = tags['ref:PNI'] || tags['ref'] || `PP-${el.id}`;
-        const isAutomat = tags['amenity'] === 'parcel_locker';
+        const typeStr = String(item.t || '').toUpperCase();
+        const isAutomat = typeStr.includes('AUTOMAT');
+        const isPlacowka = typeStr === 'POCZTA';
+
+        let readableName = '';
+        if (isAutomat) {
+          readableName = `Pocztex AUTOMAT ${pni}`;
+        } else if (isPlacowka) {
+          readableName = `Placówka Pocztowa PNI ${pni}`;
+        } else {
+          readableName = `Punkt Pocztex (${item.t}) ${pni}`;
+        }
 
         points.push({
           id: `poczta:${pni}`,
           code: pni,
           carrier: 'poczta',
-          kind: isAutomat ? 'automat' : 'placowka_pocztowa',
-          name: tags['name'] || (isAutomat ? `Pocztex AUTOMAT ${pni}` : `Placówka Pocztowa PNI ${pni}`),
-          street: tags['addr:street'] || '',
-          buildingNumber: tags['addr:housenumber'] || '',
-          postalCode: normalizePostalCode(tags['addr:postcode']),
-          city: tags['addr:city'] || '',
+          kind: isAutomat ? 'automat' : isPlacowka ? 'placowka_pocztowa' : 'punkt_partnerski',
+          name: readableName,
+          street: '',
+          buildingNumber: '',
+          postalCode: '',
+          city: '',
           lat,
           lng,
-          openingHours: isAutomat ? 'Całodobowo (24/7)' : normalizeOpeningHours(tags['opening_hours'], false),
-          is247: isAutomat || tags['opening_hours'] === '24/7',
+          openingHours: isAutomat ? 'Całodobowo (24/7)' : 'Pn–Pt 08:00–18:00',
+          is247: isAutomat,
           canSend: true,
           canCollect: true,
           labelFree: isAutomat,
           cardPayment: true,
-          source: 'osm',
+          source: 'official_api',
           updatedAt: now,
         });
       }
+
+      console.log(`  [Poczta] Zakończono: ${points.length} działających punktów Poczty Polskiej / Pocztex.`);
+      if (points.length > 0) return points;
     }
   } catch (err) {
-    console.warn('[Poczta OSM] Ostrzeżenie przy odpytywaniu Overpass:', err);
+    console.warn('  [Poczta API] Ostrzeżenie przy pobieraniu API:', err);
   }
 
   return points;

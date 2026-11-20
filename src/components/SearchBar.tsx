@@ -64,16 +64,20 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       return;
     }
 
-    // 1. Natychmiastowe dopasowanie lokalne punktów po kodzie lub nazwie
+    // 1. Natychmiastowe dopasowanie lokalne punktów po kodzie lub nazwie (z przerwaniem po znalezieniu 4)
     const lower = clean.toLowerCase();
-    const localMatches = points
-      .filter((p) => {
-        const codeMatch = p.code.toLowerCase().includes(lower);
-        const nameMatch = p.name.toLowerCase().includes(lower);
-        const postMatch = p.postalCode.includes(clean);
-        return codeMatch || nameMatch || postMatch;
-      })
-      .slice(0, 4);
+    const localMatches: ParcelPoint[] = [];
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i];
+      if (
+        p.code.toLowerCase().includes(lower) ||
+        p.name.toLowerCase().includes(lower) ||
+        (p.postalCode && p.postalCode.includes(clean))
+      ) {
+        localMatches.push(p);
+        if (localMatches.length >= 4) break;
+      }
+    }
 
     setMatchingPoints(localMatches);
     if (localMatches.length > 0) {

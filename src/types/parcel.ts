@@ -122,4 +122,5 @@ export interface MetaManifest {
   sources: Record<CarrierId, 'official_api' | 'osm' | 'hybrid'>;
   bounds: [number, number, number, number]; // [minLng, minLat, maxLng, maxLat]
   tileCount: number;
+  tiles?: string[];
 }

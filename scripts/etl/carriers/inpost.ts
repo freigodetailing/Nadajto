@@ -3,23 +3,23 @@ import { isInPoland, normalizePostalCode, roundCoord } from '../normalize';
 
 interface InPostPointRaw {
   name: string;
-  type: string[];
+  type: string[] | string;
   status: string;
   location: {
     latitude: number;
     longitude: number;
   };
   location_description?: string;
-  address: {
-    line1: string;
-    line2: string;
+  address?: {
+    line1?: string;
+    line2?: string;
   };
-  address_details: {
-    city: string;
+  address_details?: {
+    city?: string;
     province?: string;
-    post_code: string;
-    street: string;
-    building_number: string;
+    post_code?: string;
+    street?: string;
+    building_number?: string;
   };
   location_247?: boolean;
   payment_available?: boolean;
@@ -27,19 +27,36 @@ interface InPostPointRaw {
   operating_hours?: string;
 }
 
-export async function fetchInPostPoints(maxPages: number = 3): Promise<ParcelPoint[]> {
+export async function fetchInPostPoints(maxPages?: number): Promise<ParcelPoint[]> {
   const points: ParcelPoint[] = [];
   const now = new Date().toISOString();
+  console.log('  [InPost] Rozpoczynam pobieranie bazy InPost...');
 
   try {
-    for (let page = 1; page <= maxPages; page++) {
-      const url = `https://api-shipx-pl.easypack24.net/v1/points?per_page=500&page=${page}`;
-      const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-      if (!res.ok) break;
+    let page = 1;
+    let totalPages = maxPages || 100;
 
-      const data = await res.json() as { items?: InPostPointRaw[]; total_pages?: number };
+    while (page <= totalPages) {
+      const url = `https://api-shipx-pl.easypack24.net/v1/points?per_page=5000&page=${page}`;
+      const res = await fetch(url, {
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': 'PaczkoMapa/1.0 (kontakt@paczkamapa.pl)'
+        }
+      });
+
+      if (!res.ok) {
+        console.warn(`  [InPost] Odpowiedź HTTP ${res.status} na stronie ${page}`);
+        break;
+      }
+
+      const data = await res.json() as { items?: InPostPointRaw[]; total_pages?: number; count?: number };
       const items = data.items || [];
       if (items.length === 0) break;
+
+      if (!maxPages && data.total_pages) {
+        totalPages = data.total_pages;
+      }
 
       for (const item of items) {
         // Obowiązkowy filtr statusu (API potrafi ignorować query status=Operating)
@@ -79,11 +96,17 @@ export async function fetchInPostPoints(maxPages: number = 3): Promise<ParcelPoi
         });
       }
 
-      if (data.total_pages && page >= data.total_pages) break;
+      console.log(`  [InPost] Pobrana strona ${page}/${totalPages} (${points.length} punktów dotychczas)`);
+      if (page >= totalPages) break;
+      page++;
+
+      // Krótka pauza 100ms pomiędzy stronicami
+      await new Promise((r) => setTimeout(r, 100));
     }
   } catch (err) {
-    console.warn('[InPost ETL] Ostrzeżenie przy pobieraniu API:', err);
+    console.warn('  [InPost ETL] Ostrzeżenie przy pobieraniu API:', err);
   }
 
+  console.log(`  [InPost] Zakończono: ${points.length} działających punktów InPost.`);
   return points;
 }

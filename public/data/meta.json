@@ -1,19 +1,19 @@
 {
-  "updatedAt": "2026-11-20T15:56:52.275Z",
-  "totalPoints": 1018,
+  "updatedAt": "2026-11-20T20:38:48.763Z",
+  "totalPoints": 140956,
   "carrierCounts": {
-    "inpost": 1006,
-    "dpd": 3,
-    "dhl": 3,
-    "gls": 3,
-    "poczta": 3
+    "inpost": 33220,
+    "dpd": 34629,
+    "dhl": 24279,
+    "gls": 26291,
+    "poczta": 22537
   },
   "sources": {
     "inpost": "official_api",
     "gls": "official_api",
-    "dhl": "hybrid",
-    "dpd": "hybrid",
-    "poczta": "hybrid"
+    "dhl": "official_api",
+    "dpd": "official_api",
+    "poczta": "official_api"
   },
   "bounds": [
     14.12,
@@ -21,5 +21,13 @@
     24.15,
     54.84
   ],
-  "tileCount": 6
+  "tileCount": 6,
+  "tiles": [
+    "35_21",
+    "34_20",
+    "35_20",
+    "36_21",
+    "34_21",
+    "36_20"
+  ]
 }
