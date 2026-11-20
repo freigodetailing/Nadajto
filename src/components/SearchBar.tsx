@@ -165,8 +165,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setIsOpen(true)}
-          placeholder="Wpisz miasto, adres lub kod punktu..."
-          aria-label="Wyszukaj adres lub kod punktu paczkowego w Polsce"
+          placeholder="Wpisz adres, kod pocztowy lub miejscowość..."
+          aria-label="Wpisz adres, kod pocztowy lub miejscowość w Polsce"
           className="w-full pl-9 pr-20 py-2.5 bg-white border border-zinc-200/90 rounded-xl text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:border-zinc-900 transition-all shadow-2xs"
         />
 

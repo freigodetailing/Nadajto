@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
 import {
-  Copy,
+  ArrowLeft,
+  Heart,
   MapPin,
   Clock,
   Navigation,
-  Heart,
+  Copy,
   Check,
-  Send,
+  Share2,
+  Package,
+  Store,
   CreditCard,
-  QrCode,
+  Footprints,
   Layers,
-  X,
-  ExternalLink,
 } from 'lucide-react';
 import { ParcelPoint, CARRIER_CONFIG } from '../types/parcel';
 import {
@@ -20,10 +21,13 @@ import {
   getGoogleMapsNavigationUrl,
   toggleFavoritePoint,
 } from '../services/clipboard';
+import { formatDistance } from '../services/geolocation';
+import { CarrierBadge } from './CarrierBadge';
 
 interface PointCardProps {
   point: ParcelPoint;
-  stackedPoints?: ParcelPoint[]; // Punkty współlokalizowane w tym samym lokalu
+  stackedPoints?: ParcelPoint[];
+  distanceKm?: number;
   onSelectPoint?: (point: ParcelPoint) => void;
   onClose?: () => void;
   onNotify: (msg: string) => void;
@@ -34,6 +38,7 @@ interface PointCardProps {
 export const PointCard: React.FC<PointCardProps> = ({
   point: initialPoint,
   stackedPoints = [],
+  distanceKm,
   onSelectPoint,
   onClose,
   onNotify,
@@ -41,21 +46,11 @@ export const PointCard: React.FC<PointCardProps> = ({
   onFavoriteChange,
 }) => {
   const [activePoint, setActivePoint] = useState<ParcelPoint>(initialPoint);
-  const [copiedType, setCopiedType] = useState<'code' | 'address' | 'full' | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
 
   React.useEffect(() => {
     setActivePoint(initialPoint);
   }, [initialPoint]);
-
-  React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && onClose) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
 
   const carrier = CARRIER_CONFIG[activePoint.carrier];
   const allPointsAtLocation = stackedPoints.length > 0 ? stackedPoints : [activePoint];
@@ -64,18 +59,9 @@ export const PointCard: React.FC<PointCardProps> = ({
   const handleCopyCode = () => {
     const textToCopy = activePoint.code || formatPointAddress(activePoint);
     if (copyToClipboard(textToCopy)) {
-      setCopiedType('code');
+      setCopiedCode(true);
       onNotify(`Skopiowano kod ${carrier.shortName}: ${textToCopy}`);
-      setTimeout(() => setCopiedType(null), 2000);
-    }
-  };
-
-  const handleCopyAddress = () => {
-    const address = formatPointAddress(activePoint);
-    if (copyToClipboard(address)) {
-      setCopiedType('address');
-      onNotify(`Skopiowano adres: ${address}`);
-      setTimeout(() => setCopiedType(null), 2000);
+      setTimeout(() => setCopiedCode(false), 2000);
     }
   };
 
@@ -85,124 +71,62 @@ export const PointCard: React.FC<PointCardProps> = ({
     onNotify(isFavorite ? 'Usunięto z ulubionych' : 'Dodano do ulubionych');
   };
 
+  const handleShare = async () => {
+    const shareText = `${activePoint.name} (${activePoint.code}) - ${formatPointAddress(activePoint)}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `PaczkoMapa: ${activePoint.name}`,
+          text: shareText,
+          url: window.location.href,
+        });
+        return;
+      } catch {}
+    }
+    if (copyToClipboard(`${shareText}\n${window.location.href}`)) {
+      onNotify('Skopiowano informacje o punkcie do schowka');
+    }
+  };
+
   return (
-    <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-lg border border-zinc-200/90 flex flex-col gap-4 text-zinc-900 animate-in fade-in duration-150">
-      {/* Pasek nagłówka */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span
-            className="w-3.5 h-3.5 rounded-full shrink-0 shadow-2xs"
-            style={{ backgroundColor: carrier.brandColor }}
-          />
-          <span className="font-bold text-sm text-zinc-900">
-            {carrier.name}
-          </span>
-          {activePoint.is247 && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              24/7
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1">
+    <div className="bg-white rounded-3xl p-5 shadow-xl border border-zinc-200/90 flex flex-col gap-4 text-zinc-900 animate-in fade-in duration-150">
+      {/* 1. Górny pasek nawigacyjny: Powrót do listy + Ulubione */}
+      <div className="flex items-center justify-between">
+        {onClose && (
           <button
             type="button"
-            onClick={handleToggleFav}
-            aria-label={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-zinc-100 transition-colors cursor-pointer"
+            onClick={onClose}
+            className="flex items-center gap-1.5 text-xs font-bold text-zinc-600 hover:text-zinc-900 transition-colors py-1 cursor-pointer"
           >
-            <Heart className={`w-4 h-4 ${isFavorite ? 'fill-rose-500 text-rose-500' : ''}`} />
+            <ArrowLeft className="w-4 h-4" />
+            <span>Powrót do listy</span>
           </button>
-          {onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Zamknij kartę"
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Nazwa i adres punktu */}
-      <div>
-        <h3 className="font-bold text-base text-zinc-900 leading-snug">
-          {activePoint.name}
-        </h3>
-        <p className="text-xs text-zinc-500 flex items-center gap-1.5 mt-1">
-          <MapPin className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-          <span>{formatPointAddress(activePoint)}</span>
-        </p>
-        {activePoint.locationHint && (
-          <p className="text-[11px] text-zinc-500 bg-zinc-50 rounded-lg p-2 mt-2 border border-zinc-200/60">
-            💡 {activePoint.locationHint}
-          </p>
         )}
-      </div>
 
-      {/* KLUCZOWY ELEMENT: Duże, wyraziste pole szybkiego kopiowania kodu punktu */}
-      <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div>
-          <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-            Kod do formularza nadania:
-          </span>
-          <span className="font-mono text-lg font-black text-zinc-950 tracking-wider">
-            {activePoint.code || 'Brak kodu'}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleCopyCode}
-            aria-label="Kopiuj kod punktu"
-            className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-2xs touch-target cursor-pointer ${
-              copiedType === 'code'
-                ? 'bg-emerald-600 text-white shadow-emerald-500/20'
-                : 'bg-zinc-900 hover:bg-zinc-800 text-white'
+        <button
+          type="button"
+          onClick={handleToggleFav}
+          aria-label={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
+          className="p-2 rounded-xl bg-zinc-50 hover:bg-zinc-100 text-zinc-500 hover:text-rose-600 transition-all cursor-pointer ml-auto"
+        >
+          <Heart
+            className={`w-5 h-5 transition-transform active:scale-125 ${
+              isFavorite ? 'fill-rose-500 text-rose-500' : 'text-zinc-400'
             }`}
-          >
-            {copiedType === 'code' ? (
-              <>
-                <Check className="w-4 h-4 text-white" />
-                <span>Skopiowano kod!</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-4 h-4 text-zinc-300" />
-                <span>Kopiuj kod punktu</span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCopyAddress}
-            aria-label="Kopiuj adres"
-            title="Kopiuj pełny adres punktu"
-            className="p-2 rounded-xl text-zinc-700 bg-white hover:bg-zinc-100 border border-zinc-200 transition-colors cursor-pointer"
-          >
-            {copiedType === 'address' ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-zinc-500" />}
-          </button>
-        </div>
+          />
+        </button>
       </div>
 
-      {/* Wieloprzewoźnikowy stos (Multi-carrier stack) gdy pod adresem jest kilku operatorów */}
+      {/* Przełącznik wielu przewoźników w tej samej lokalizacji */}
       {hasMultipleCarriers && (
-        <div className="p-2.5 bg-blue-50/60 rounded-xl border border-blue-200/70 space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-blue-900">
+        <div className="p-2 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-1.5">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-zinc-700">
             <Layers className="w-3.5 h-3.5 text-blue-600" />
-            <span>W tym samym lokalu ({allPointsAtLocation.length} przewoźników):</span>
+            <span>Dostępni przewoźnicy pod tym adresem ({allPointsAtLocation.length}):</span>
           </div>
-
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {allPointsAtLocation.map((p) => {
-              const c = CARRIER_CONFIG[p.carrier];
-              const isCurrent = p.id === activePoint.id;
-
+              const isPActive = p.id === activePoint.id;
               return (
                 <button
                   key={p.id}
@@ -211,18 +135,14 @@ export const PointCard: React.FC<PointCardProps> = ({
                     setActivePoint(p);
                     if (onSelectPoint) onSelectPoint(p);
                   }}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
-                    isCurrent
-                      ? 'bg-white border-blue-400 text-blue-950 shadow-2xs font-bold ring-1 ring-blue-300'
-                      : 'bg-white/80 border-blue-200/60 text-blue-800 hover:bg-white'
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold border transition-all cursor-pointer shrink-0 ${
+                    isPActive
+                      ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                      : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-100'
                   }`}
                 >
-                  <span
-                    className="w-2 h-2 rounded-full"
-                    style={{ backgroundColor: c.brandColor }}
-                  />
-                  <span>{c.shortName}:</span>
-                  <span className="font-mono">{p.code}</span>
+                  <CarrierBadge carrier={p.carrier} size="sm" />
+                  <span>{CARRIER_CONFIG[p.carrier].shortName}</span>
                 </button>
               );
             })}
@@ -230,40 +150,141 @@ export const PointCard: React.FC<PointCardProps> = ({
         </div>
       )}
 
-      {/* Cechy i usługi */}
-      <div className="grid grid-cols-2 gap-2 text-xs text-zinc-600">
-        <div className="flex items-center gap-2 p-2 rounded-lg bg-zinc-50 border border-zinc-100">
-          <Clock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-          <span className="truncate">{activePoint.openingHours || 'Całodobowo 24/7'}</span>
-        </div>
+      {/* 2. Nagłówek punktu: Kafelek + Nazwa + Adres */}
+      <div className="flex items-start gap-3.5">
+        <CarrierBadge carrier={activePoint.carrier} size="lg" className="shrink-0" />
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-extrabold text-base text-zinc-900 leading-tight truncate">
+              {activePoint.name}
+            </h3>
+            {distanceKm !== undefined && (
+              <span className="flex items-center gap-1 text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-lg shrink-0">
+                <Footprints className="w-3 h-3" />
+                <span>{formatDistance(distanceKm)}</span>
+              </span>
+            )}
+          </div>
 
-        <div className="flex items-center gap-2 p-2 rounded-lg bg-zinc-50 border border-zinc-100">
-          <CreditCard className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-          <span>{activePoint.cardPayment ? 'Płatność kartą / BLIK' : 'Płatność online'}</span>
-        </div>
+          <p className="text-xs text-zinc-600 flex items-center gap-1 mt-1 truncate">
+            <MapPin className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+            <span>{formatPointAddress(activePoint)}</span>
+          </p>
 
-        <div className="flex items-center gap-2 p-2 rounded-lg bg-zinc-50 border border-zinc-100">
-          <Send className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-          <span>{activePoint.canSend ? 'Obsługa nadań i zwrotów' : 'Tylko odbiór'}</span>
-        </div>
-
-        <div className="flex items-center gap-2 p-2 rounded-lg bg-zinc-50 border border-zinc-100">
-          <QrCode className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-          <span>{activePoint.labelFree ? 'Nadanie bez etykiety (kod)' : 'Wymagana etykieta'}</span>
+          <div className="flex items-center gap-2 mt-1.5">
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  activePoint.is247 ? 'bg-emerald-500 animate-pulse' : 'bg-emerald-600'
+                }`}
+              />
+              <span className="text-xs font-bold text-emerald-700">
+                {activePoint.is247 ? 'Czynny 24/7' : `Czynny ${activePoint.openingHours || 'standardowo'}`}
+              </span>
+            </div>
+            <span className="text-zinc-300">•</span>
+            <span className="text-xs font-mono font-bold text-zinc-700 bg-zinc-100 px-2 py-0.5 rounded-md">
+              {activePoint.code}
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Nawigacja w Google Maps */}
-      <a
-        href={getGoogleMapsNavigationUrl(activePoint)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="w-full flex items-center justify-center gap-2 p-2.5 rounded-xl text-xs font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200/80 transition-colors cursor-pointer"
-      >
-        <Navigation className="w-3.5 h-3.5 text-zinc-600" />
-        <span>Trasa w Google Maps</span>
-        <ExternalLink className="w-3 h-3 text-zinc-400" />
-      </a>
+      {/* 3. Estetyczna wizualizacja punktu / automatu paczkowego */}
+      <div className="relative w-full h-32 rounded-2xl overflow-hidden bg-gradient-to-br from-zinc-100 to-zinc-200 border border-zinc-200/80 flex items-center justify-center group">
+        <div className="absolute inset-0 bg-blue-600/5 group-hover:bg-blue-600/10 transition-colors" />
+        <div className="flex flex-col items-center gap-1 text-zinc-400 z-10 select-none">
+          <Package className="w-8 h-8 text-zinc-500 stroke-[1.5]" />
+          <span className="text-[11px] font-semibold text-zinc-600">
+            {activePoint.kind === 'automat'
+              ? 'Automat paczkowy samoobsługowy'
+              : 'Punkt stacjonarny z obsługą'}
+          </span>
+        </div>
+        {activePoint.locationHint && (
+          <div className="absolute bottom-2 left-2 right-2 bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2 py-1 rounded-lg truncate">
+            {activePoint.locationHint}
+          </div>
+        )}
+      </div>
+
+      {/* 4. Trzy kafelki kluczowych cech punktu (zgodnie z makietą) */}
+      <div className="grid grid-cols-3 gap-2">
+        <div className="flex flex-col items-center justify-center p-2.5 rounded-2xl bg-zinc-50 border border-zinc-200/80 text-center gap-1">
+          <Package className="w-5 h-5 text-blue-600" />
+          <span className="text-[10px] font-bold text-zinc-700 leading-tight">
+            {activePoint.kind === 'automat' ? 'Paczkomaty i automaty' : 'Punkt odbioru'}
+          </span>
+        </div>
+
+        <div className="flex flex-col items-center justify-center p-2.5 rounded-2xl bg-zinc-50 border border-zinc-200/80 text-center gap-1">
+          <Store className="w-5 h-5 text-emerald-600" />
+          <span className="text-[10px] font-bold text-zinc-700 leading-tight">
+            {activePoint.canSend ? 'Nadawanie i odbiór' : 'Tylko odbiór'}
+          </span>
+        </div>
+
+        <div className="flex flex-col items-center justify-center p-2.5 rounded-2xl bg-zinc-50 border border-zinc-200/80 text-center gap-1">
+          <CreditCard className="w-5 h-5 text-violet-600" />
+          <span className="text-[10px] font-bold text-zinc-700 leading-tight">
+            {activePoint.cardPayment ? 'Płatność kartą / BLIK' : 'Aplikacja / Online'}
+          </span>
+        </div>
+      </div>
+
+      {/* 5. Sekcja: Godziny otwarcia */}
+      <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-1">
+        <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-900">
+          <Clock className="w-3.5 h-3.5 text-zinc-500" />
+          <span>Godziny otwarcia</span>
+        </div>
+        <p className="text-xs font-semibold text-emerald-700">
+          {activePoint.is247 ? '● Czynny 24/7' : `● ${activePoint.openingHours}`}
+        </p>
+        <p className="text-[11px] text-zinc-500">
+          {activePoint.is247
+            ? 'Dostępny przez całą dobę, 7 dni w tygodniu.'
+            : 'Punkt otwarty w standardowych godzinach pracy lokalu.'}
+        </p>
+      </div>
+
+      {/* 6. Główne przyciski akcji: Wyznacz trasę + Kopiuj + Udostępnij */}
+      <div className="flex items-center gap-2 pt-1">
+        <a
+          href={getGoogleMapsNavigationUrl(activePoint.lat, activePoint.lng)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-xs shadow-md shadow-blue-600/25 transition-all cursor-pointer touch-target"
+        >
+          <Navigation className="w-4 h-4 fill-white" />
+          <span>Wyznacz trasę</span>
+        </a>
+
+        <button
+          type="button"
+          onClick={handleCopyCode}
+          aria-label="Kopiuj kod punktu"
+          title="Kopiuj kod punktu"
+          className="p-3 rounded-2xl border border-zinc-200/90 bg-white hover:bg-zinc-50 text-zinc-700 transition-colors cursor-pointer touch-target flex items-center gap-1.5"
+        >
+          {copiedCode ? (
+            <Check className="w-4 h-4 text-emerald-600" />
+          ) : (
+            <Copy className="w-4 h-4" />
+          )}
+          <span className="sr-only">Kopiuj kod punktu</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleShare}
+          aria-label="Udostępnij punkt"
+          title="Udostępnij punkt"
+          className="p-3 rounded-2xl border border-zinc-200/90 bg-white hover:bg-zinc-50 text-zinc-700 transition-colors cursor-pointer touch-target"
+        >
+          <Share2 className="w-4 h-4" />
+        </button>
+      </div>
     </div>
   );
 };

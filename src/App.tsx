@@ -5,9 +5,12 @@ import {
   PanelLeftOpen,
   MapPin,
   Loader2,
-  Navigation,
-  Sparkles,
   Crosshair,
+  Package,
+  Map as MapIcon,
+  List as ListIcon,
+  ChevronDown,
+  ArrowUpDown,
 } from 'lucide-react';
 import { ParcelPoint, CarrierId, MetaManifest } from './types/parcel';
 import { parcelDataLoader } from './services/dataLoader';
@@ -19,7 +22,7 @@ import {
   watchUserLocation,
   GeolocationState,
 } from './services/geolocation';
-import { getFavoritePointIds } from './services/clipboard';
+import { getFavoritePointIds, toggleFavoritePoint } from './services/clipboard';
 
 import { MapView, CameraTarget } from './components/MapView';
 import { SearchBar } from './components/SearchBar';
@@ -36,15 +39,17 @@ export const App: React.FC = () => {
   const [manifest, setManifest] = useState<MetaManifest | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Filtry
+  // Stan filtrów przewoźników (domyślnie wszyscy włączeni)
   const [selectedCarriers, setSelectedCarriers] = useState<CarrierId[]>([
     'inpost',
-    'dpd',
     'dhl',
+    'orlen',
+    'dpd',
     'gls',
     'poczta',
-    'orlen',
   ]);
+
+  // Filtry zaawansowane
   const [featureFilters, setFeatureFilters] = useState<FilterState>({
     onlyCanSend: false,
     only247: false,
@@ -56,7 +61,7 @@ export const App: React.FC = () => {
     onlyFavorites: false,
   });
 
-  // Stan lokalizacji użytkownika i wybranego punktu
+  // Stan lokalizacji użytkownika, celu kamery i wybranego punktu
   const [userLocation, setUserLocation] = useState<GeolocationState | null>(null);
   const [cameraTarget, setCameraTarget] = useState<CameraTarget | null>(null);
   const [isLocating, setIsLocating] = useState(false);
@@ -68,6 +73,7 @@ export const App: React.FC = () => {
   const [infoModalOpen, setInfoModalOpen] = useState(false);
   const [bottomSheetState, setBottomSheetState] = useState<SheetState>('collapsed');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
 
   // Inicjalizacja danych oraz natychmiastowe zczytywanie głównej lokalizacji użytkownika
   useEffect(() => {
@@ -107,7 +113,6 @@ export const App: React.FC = () => {
         const accText = loc.accuracy ? ` (±${Math.round(loc.accuracy)} m)` : '';
         setToastMessage(`Zlokalizowano w Twojej okolicy${accText}`);
       } catch (err: any) {
-        // Ciche przechwycenie w trybie automatycznym - użytkownik może w każdej chwili kliknąć przycisk GPS ręcznie
         console.info('Auto-geolokalizacja w tle oczekuje na decyzję użytkownika:', err?.message || err);
       } finally {
         if (isMounted) setIsLocating(false);
@@ -154,7 +159,6 @@ export const App: React.FC = () => {
   const handleLocateUser = async () => {
     setIsLocating(true);
     try {
-      // Wymuś najświeższy odczyt GPS z czujnika
       const loc = await getSafeGeolocation({ forceFresh: true });
       setUserLocation(loc);
       saveCachedUserLocation(loc.lat, loc.lng, loc.accuracy);
@@ -182,24 +186,25 @@ export const App: React.FC = () => {
   const handleToggleCarrier = (carrier: CarrierId) => {
     setSelectedCarriers((prev) => {
       if (prev.includes(carrier)) {
-        if (prev.length === 1) return prev;
+        if (prev.length === 1) return prev; // Zostaw przynajmniej jednego
         return prev.filter((c) => c !== carrier);
+      } else {
+        return [...prev, carrier];
       }
-      return [...prev, carrier];
     });
   };
 
   const handleToggleAllCarriers = () => {
-    if (selectedCarriers.length === 6) {
+    const all: CarrierId[] = ['inpost', 'dhl', 'orlen', 'dpd', 'gls', 'poczta'];
+    if (selectedCarriers.length === all.length) {
       setSelectedCarriers(['inpost']);
     } else {
-      setSelectedCarriers(['inpost', 'dpd', 'dhl', 'gls', 'poczta', 'orlen']);
+      setSelectedCarriers(all);
     }
   };
 
-  // Reset filtrów
   const handleResetFilters = () => {
-    setSelectedCarriers(['inpost', 'dpd', 'dhl', 'gls', 'poczta', 'orlen']);
+    setSelectedCarriers(['inpost', 'dhl', 'orlen', 'dpd', 'gls', 'poczta']);
     setFeatureFilters({
       onlyCanSend: false,
       only247: false,
@@ -210,40 +215,19 @@ export const App: React.FC = () => {
       onlyLabelFree: false,
       onlyFavorites: false,
     });
+    setToastMessage('Zresetowano wszystkie filtry');
   };
 
   const hasActiveFilters = useMemo(() => {
-    const isCarrierFiltered = selectedCarriers.length < 6;
-    const isFeatureFiltered = Object.values(featureFilters).some(Boolean);
-    return isCarrierFiltered || isFeatureFiltered;
+    return (
+      selectedCarriers.length < 6 ||
+      Object.values(featureFilters).some(Boolean)
+    );
   }, [selectedCarriers, featureFilters]);
 
   // Filtrowanie punktów
-  const filteredPoints = useMemo<ParcelPoint[]>(() => {
-    return allPoints.filter((p) => {
-      if (!selectedCarriers.includes(p.carrier)) return false;
-      if (featureFilters.onlyCanSend && !p.canSend) return false;
-      if (featureFilters.only247 && !p.is247) return false;
-      if (featureFilters.onlyAutomaty && p.kind !== 'automat') return false;
-      if (featureFilters.onlyPunkty && p.kind !== 'punkt_partnerski') return false;
-      if (featureFilters.onlyPlacowki && p.kind !== 'placowka_pocztowa') return false;
-      if (featureFilters.onlyCard && !p.cardPayment) return false;
-      if (featureFilters.onlyLabelFree && !p.labelFree) return false;
-      if (featureFilters.onlyFavorites && !favoriteIds.includes(p.id)) return false;
-      return true;
-    });
-  }, [allPoints, selectedCarriers, featureFilters, favoriteIds]);
-
-  // Sortowanie punktów po odległości z wykorzystaniem szybkiego indeksu przestrzennego
-  const sortedPointsWithDistance = useMemo<Array<{ point: ParcelPoint; distanceKm?: number }>>(() => {
-    const center = userLocation || (selectedPoint ? { lat: selectedPoint.lat, lng: selectedPoint.lng } : null);
-    if (!center) {
-      return filteredPoints.map((point) => ({ point, distanceKm: undefined }));
-    }
-
-    // Wykorzystaj indeks KDBush dla natychmiastowego znalezienia najbliższych 150 punktów
-    const nearest = parcelDataLoader.findNearest(center.lat, center.lng, 150);
-    const nearestFiltered = nearest.filter(({ point }) => {
+  const filteredPoints = useMemo(() => {
+    return allPoints.filter((point) => {
       if (!selectedCarriers.includes(point.carrier)) return false;
       if (featureFilters.onlyCanSend && !point.canSend) return false;
       if (featureFilters.only247 && !point.is247) return false;
@@ -255,266 +239,346 @@ export const App: React.FC = () => {
       if (featureFilters.onlyFavorites && !favoriteIds.includes(point.id)) return false;
       return true;
     });
+  }, [allPoints, selectedCarriers, featureFilters, favoriteIds]);
 
-    return nearestFiltered;
+  // Sortowanie punktów według odległości od użytkownika
+  const sortedPointsWithDistance = useMemo<{ point: ParcelPoint; distanceKm?: number }[]>(() => {
+    const center = userLocation || (selectedPoint ? { lat: selectedPoint.lat, lng: selectedPoint.lng } : null);
+    if (!center) {
+      return filteredPoints.slice(0, 150).map((point) => ({ point, distanceKm: undefined }));
+    }
+
+    const nearest = parcelDataLoader.findNearest(center.lat, center.lng, 150);
+    return nearest.filter(({ point }) => {
+      if (!selectedCarriers.includes(point.carrier)) return false;
+      if (featureFilters.onlyCanSend && !point.canSend) return false;
+      if (featureFilters.only247 && !point.is247) return false;
+      if (featureFilters.onlyAutomaty && point.kind !== 'automat') return false;
+      if (featureFilters.onlyPunkty && point.kind !== 'punkt_partnerski') return false;
+      if (featureFilters.onlyPlacowki && point.kind !== 'placowka_pocztowa') return false;
+      if (featureFilters.onlyCard && !point.cardPayment) return false;
+      if (featureFilters.onlyLabelFree && !point.labelFree) return false;
+      if (featureFilters.onlyFavorites && !favoriteIds.includes(point.id)) return false;
+      return true;
+    });
   }, [filteredPoints, userLocation, selectedPoint, selectedCarriers, featureFilters, favoriteIds]);
 
-  // Wykrywanie punktów współlokalizowanych dla wybranego punktu z indeksu przestrzennego
+  // Wykrywanie punktów współlokalizowanych
   const stackedPointsForSelected = useMemo<ParcelPoint[]>(() => {
     if (!selectedPoint) return [];
-    // W promieniu 25 metrów (0.025 km)
     const nearby = parcelDataLoader.findNearest(selectedPoint.lat, selectedPoint.lng, 15, 0.025);
     return nearby.map((n) => n.point);
   }, [selectedPoint]);
+
+  // Wykryte miasto dla prawego górnego kafelka lokalizacji
+  const currentCityName = useMemo(() => {
+    if (selectedPoint?.city) return selectedPoint.city;
+    if (sortedPointsWithDistance.length > 0 && sortedPointsWithDistance[0].point.city) {
+      return sortedPointsWithDistance[0].point.city;
+    }
+    return 'Polska';
+  }, [selectedPoint, sortedPointsWithDistance]);
 
   const handleSelectPoint = useCallback((point: ParcelPoint | null) => {
     setSelectedPoint(point);
     if (point) {
       setBottomSheetState('half');
+      if (mobileView === 'list') {
+        setMobileView('map');
+      }
     } else {
       setBottomSheetState('collapsed');
     }
-  }, []);
+  }, [mobileView]);
+
+  const handleToggleFavoritePointId = (pointId: string) => {
+    toggleFavoritePoint(pointId);
+    setFavoriteIds(getFavoritePointIds());
+    const isNowFav = getFavoritePointIds().includes(pointId);
+    setToastMessage(isNowFav ? 'Dodano do ulubionych' : 'Usunięto z ulubionych');
+  };
 
   return (
     <div className="relative w-full h-[100dvh] overflow-hidden flex flex-col bg-zinc-50 text-zinc-900 font-sans">
-      {/* Pływająca wyspa nawigacji i filtrów dla urządzeń mobilnych (Apple Maps / Google Maps) */}
-      <header className="md:hidden absolute top-0 left-0 right-0 z-30 p-2.5 pointer-events-none safe-top space-y-1.5">
-        {/* Rząd 1: Wyszukiwarka + Przycisk Info */}
-        <div className="pointer-events-auto flex items-center gap-1.5">
-          <div className="flex-1 shadow-md rounded-xl">
-            <SearchBar
-              onSelectCoordinates={handleSelectCoordinates}
-              onLocateUser={handleLocateUser}
-              isLocating={isLocating}
-              points={allPoints}
-              onSelectPoint={handleSelectPoint}
-            />
+      {/* 1. Nowoczesny górny pasek nawigacyjny PaczkoMapa (zgodny z makietą) */}
+      <header className="h-14 bg-white border-b border-zinc-200/90 px-4 flex items-center justify-between shrink-0 z-30 shadow-2xs">
+        {/* Lewa strona: Logo + Slogan */}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-600/30 shrink-0">
+              <Package className="w-5 h-5 text-white" />
+            </div>
+            <span className="text-base font-extrabold tracking-tight text-zinc-950">
+              PaczkoMapa
+            </span>
           </div>
+
+          <div className="hidden lg:flex items-center gap-2 pl-3 border-l border-zinc-200 text-xs text-zinc-500 font-medium">
+            <span>Znajdź najbliższy punkt odbioru lub nadania paczki</span>
+          </div>
+        </div>
+
+        {/* Prawa strona: Przełącznik widoku na telefonie + Kafelek lokalizacji + Zwijanie panelu */}
+        <div className="flex items-center gap-2">
+          {/* Przełącznik widoków na telefonie: [Mapa] [Lista] */}
+          <div className="md:hidden flex items-center bg-zinc-100 p-0.5 rounded-xl border border-zinc-200/90 text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => setMobileView('map')}
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all ${
+                mobileView === 'map'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              <MapIcon className="w-3.5 h-3.5" />
+              <span>Mapa</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileView('list')}
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all ${
+                mobileView === 'list'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              <ListIcon className="w-3.5 h-3.5" />
+              <span>Lista</span>
+            </button>
+          </div>
+
+          {/* Kafelek wykrytej lokalizacji / miejscowości */}
+          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200 text-xs font-bold text-zinc-800 shadow-2xs">
+            <MapPin className="w-3.5 h-3.5 text-blue-600" />
+            <span>{currentCityName}</span>
+            <ChevronDown className="w-3 h-3 text-zinc-400" />
+          </div>
+
+          {/* Przycisk informacji o bazie danych */}
           <button
             type="button"
             onClick={() => setInfoModalOpen(true)}
-            aria-label="Informacje o bazie danych"
-            className="w-10 h-10 bg-white/95 backdrop-blur-md hover:bg-white text-zinc-700 rounded-xl transition-all touch-target flex items-center justify-center shrink-0 border border-zinc-200/90 shadow-md cursor-pointer"
+            aria-label="Informacje o danych i źródłach"
+            title="Informacje o danych i źródłach"
+            className="w-9 h-9 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 flex items-center justify-center transition-colors cursor-pointer"
           >
-            <Info className="w-4 h-4 text-zinc-600" />
+            <Info className="w-4 h-4" />
           </button>
-        </div>
 
-        {/* Rząd 2: Pływający, lekki pasek szybkiego filtrowania */}
-        <div className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-          <CarrierFilterChips
-            selectedCarriers={selectedCarriers}
-            onToggleCarrier={handleToggleCarrier}
-            onToggleAll={handleToggleAllCarriers}
-            carrierCounts={manifest?.carrierCounts}
-            compact
-          />
-          <div className="w-px h-5 bg-zinc-300/80 shrink-0 mx-0.5" />
-          <FeatureFilterChips
-            filters={featureFilters}
-            onChange={setFeatureFilters}
-            onReset={handleResetFilters}
-            hasActiveFilters={hasActiveFilters}
-            compact
-          />
+          {/* Przycisk zwijania/rozwijania panelu bocznego na desktopie */}
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label={sidebarOpen ? 'Zwiń panel boczny' : 'Rozwiń panel boczny'}
+            title={sidebarOpen ? 'Zwiń panel boczny' : 'Rozwiń panel boczny'}
+            className="hidden md:flex w-9 h-9 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 items-center justify-center transition-colors cursor-pointer"
+          >
+            {sidebarOpen ? (
+              <PanelLeftClose className="w-4 h-4" />
+            ) : (
+              <PanelLeftOpen className="w-4 h-4" />
+            )}
+          </button>
         </div>
       </header>
 
-      {/* Główny układ desktopowy: stały panel boczny 400px + mapa */}
+      {/* 2. Główny obszar roboczy: Panel boczny + Mapa */}
       <div className="flex-1 flex overflow-hidden relative">
+        {/* Panel boczny (Desktop & Tablet) */}
         <aside
-          className={`hidden md:flex flex-col z-20 bg-white border-r border-zinc-200/90 shadow-sm transition-all duration-300 ease-in-out ${
-            sidebarOpen ? 'w-[400px]' : 'w-0 -translate-x-full'
+          className={`hidden md:flex flex-col z-20 bg-white border-r border-zinc-200/90 shadow-sm transition-all duration-300 ease-in-out shrink-0 ${
+            sidebarOpen ? 'w-[420px] lg:w-[460px] xl:w-[480px]' : 'w-0 -translate-x-full overflow-hidden'
           }`}
         >
-          {/* Nagłówek panelu bocznego z autentyczną tożsamością */}
-          <div className="p-3.5 px-4 border-b border-zinc-100 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center shadow-2xs shrink-0">
-                <svg className="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14" />
-                  <polyline points="3.29 7 12 12 20.71 7" />
-                  <line x1="12" y1="22" x2="12" y2="12" />
-                  <circle cx="18.5" cy="15.5" r="2.5" fill="#F59E0B" stroke="none" />
-                </svg>
-              </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <h1 className="text-sm font-bold tracking-tight text-zinc-900 leading-none">
-                    PaczkoMapa
-                  </h1>
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-zinc-100 text-zinc-600 border border-zinc-200">PL</span>
-                </div>
-                <p className="text-[11px] text-zinc-500 mt-0.5 leading-none">
-                  Wszystkie sieci paczkowe w Polsce
-                </p>
-              </div>
+          {selectedPoint ? (
+            /* Widok szczegółów wybranego punktu */
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+              <PointCard
+                point={selectedPoint}
+                stackedPoints={stackedPointsForSelected}
+                distanceKm={
+                  sortedPointsWithDistance.find((item) => item.point.id === selectedPoint.id)?.distanceKm
+                }
+                onSelectPoint={setSelectedPoint}
+                onClose={() => setSelectedPoint(null)}
+                onNotify={setToastMessage}
+                isFavorite={favoriteIds.includes(selectedPoint.id)}
+                onFavoriteChange={() => setFavoriteIds(getFavoritePointIds())}
+              />
             </div>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setInfoModalOpen(true)}
-                aria-label="O bazie danych"
-                title="Informacje o danych i źródłach"
-                className="p-1.5 text-zinc-500 hover:text-zinc-800 rounded-lg hover:bg-zinc-100 transition-colors"
-              >
-                <Info className="w-4 h-4 text-zinc-600" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(false)}
-                aria-label="Zwiń panel boczny"
-                className="p-1.5 text-zinc-500 hover:text-zinc-800 rounded-lg hover:bg-zinc-100 transition-colors"
-              >
-                <PanelLeftClose className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Wyszukiwarka i filtry przypięte na górze */}
-          <div className="p-3.5 px-4 border-b border-zinc-100 bg-zinc-50/60 space-y-3">
-            <SearchBar
-              onSelectCoordinates={handleSelectCoordinates}
-              onLocateUser={handleLocateUser}
-              isLocating={isLocating}
-              points={allPoints}
-              onSelectPoint={handleSelectPoint}
-            />
-
-            <CarrierFilterChips
-              selectedCarriers={selectedCarriers}
-              onToggleCarrier={handleToggleCarrier}
-              onToggleAll={handleToggleAllCarriers}
-              carrierCounts={manifest?.carrierCounts}
-            />
-
-            <FeatureFilterChips
-              filters={featureFilters}
-              onChange={setFeatureFilters}
-              onReset={handleResetFilters}
-              hasActiveFilters={hasActiveFilters}
-            />
-          </div>
-
-            {/* Przewijalna lista punktów lub karta szczegółów */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {isLoading ? (
-                <div className="text-center py-16 text-zinc-400 flex flex-col items-center gap-2">
-                  <Loader2 className="w-5 h-5 animate-spin text-zinc-600" />
-                  <span className="text-xs">Wczytywanie bazy 154 190 punktów...</span>
-                </div>
-              ) : selectedPoint ? (
-                <PointCard
-                  point={selectedPoint}
-                  stackedPoints={stackedPointsForSelected}
-                  onSelectPoint={setSelectedPoint}
-                  onClose={() => setSelectedPoint(null)}
-                  onNotify={setToastMessage}
-                  isFavorite={favoriteIds.includes(selectedPoint.id)}
-                  onFavoriteChange={() => setFavoriteIds(getFavoritePointIds())}
+          ) : (
+            /* Uporządkowany widok główny panelu z czytelnymi sekcjami */
+            <div className="flex-1 flex flex-col h-full overflow-hidden">
+              {/* Sekcja filtrów i wyszukiwarki przypięta u góry */}
+              <div className="p-4 sm:p-5 border-b border-zinc-100 bg-zinc-50/50 space-y-4 shrink-0">
+                {/* Wyszukiwarka */}
+                <SearchBar
+                  onSelectCoordinates={handleSelectCoordinates}
+                  onLocateUser={handleLocateUser}
+                  isLocating={isLocating}
+                  points={allPoints}
+                  onSelectPoint={handleSelectPoint}
                 />
-              ) : (
-                <>
-                  {/* Inteligentna karta startowa, gdy lokalizacja nie jest jeszcze wybrana */}
-                  {!userLocation && (
-                    <div className="bg-gradient-to-br from-zinc-900 to-zinc-800 text-white p-3.5 rounded-2xl shadow-md space-y-2.5">
-                      <div className="flex items-center gap-1.5 text-amber-400 text-[11px] font-bold uppercase tracking-wider">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Szybkie znajdowanie punktów</span>
-                      </div>
-                      <p className="text-xs text-zinc-300 leading-relaxed">
-                        Wpisz swój adres lub użyj GPS, aby błyskawicznie zobaczyć punkty najbliżej Ciebie i skopiować kod do Allegro / Vinted.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={handleLocateUser}
-                        disabled={isLocating}
-                        className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-amber-400 hover:bg-amber-300 active:bg-amber-500 text-zinc-950 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer"
-                      >
-                        {isLocating ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-950" />
-                        ) : (
-                          <Navigation className="w-3.5 h-3.5" />
-                        )}
-                        <span>Znajdź punkty wokół mnie (GPS)</span>
-                      </button>
-                    </div>
-                  )}
 
-                  <div className="flex items-center justify-between text-xs text-zinc-500 pb-0.5 px-0.5">
-                    <span>
-                      {userLocation ? (
-                        <>
-                          Najbliższe punkty: <strong className="text-zinc-900">{sortedPointsWithDistance.length}</strong>
-                        </>
-                      ) : (
-                        <>
-                          Wszystkie w Polsce: <strong className="text-zinc-900">{manifest ? manifest.totalPoints.toLocaleString('pl-PL') : '154 190'}</strong>
-                        </>
-                      )}
-                    </span>
-                    {userLocation && (
-                      <span className="text-emerald-700 font-semibold flex items-center gap-1 text-[11px]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        Wg odległości
-                      </span>
-                    )}
+                {/* Filtry przewoźników */}
+                <CarrierFilterChips
+                  selectedCarriers={selectedCarriers}
+                  onToggleCarrier={handleToggleCarrier}
+                  onToggleAll={handleToggleAllCarriers}
+                  carrierCounts={manifest?.carrierCounts}
+                />
+
+                {/* Rodzaje punktów */}
+                <FeatureFilterChips
+                  filters={featureFilters}
+                  onChange={setFeatureFilters}
+                  onReset={handleResetFilters}
+                  hasActiveFilters={hasActiveFilters}
+                  favoriteCount={favoriteIds.length}
+                />
+              </div>
+
+              {/* Pasek zliczenia znalezionych punktów i sortowania */}
+              <div className="px-5 py-2.5 bg-white border-b border-zinc-100 flex items-center justify-between text-xs text-zinc-500 shrink-0">
+                <span className="font-semibold text-zinc-700">
+                  Znaleziono <strong className="text-zinc-950 font-bold">{sortedPointsWithDistance.length}</strong>{' '}
+                  {userLocation ? 'punktów w Twojej okolicy' : 'punktów'}
+                </span>
+                <span className="text-[11px] font-bold text-zinc-500 flex items-center gap-1">
+                  <ArrowUpDown className="w-3 h-3 text-zinc-400" />
+                  <span>Sortuj: Najbliżej</span>
+                </span>
+              </div>
+
+              {/* Przewijalna lista kart punktów */}
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-2.5">
+                {isLoading ? (
+                  <div className="text-center py-20 text-zinc-400 flex flex-col items-center gap-2">
+                    <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
+                    <span className="text-xs font-semibold">Wczytywanie bazy 154 190 punktów...</span>
                   </div>
-
-                  {sortedPointsWithDistance.length === 0 ? (
-                    <div className="text-center py-12 px-4 text-zinc-500 bg-zinc-50 rounded-2xl border border-zinc-200/70">
-                      <MapPin className="w-8 h-8 text-zinc-300 mx-auto mb-2" />
-                      <p className="font-semibold text-zinc-800 text-sm">Brak punktów spełniających kryteria</p>
-                      <p className="text-xs text-zinc-500 mt-1">Zmień filtry lub wyszukaj inny adres.</p>
-                      <button
-                        onClick={handleResetFilters}
-                        className="mt-3 px-3.5 py-1.5 bg-zinc-900 text-white rounded-lg text-xs font-semibold hover:bg-zinc-800 transition-colors cursor-pointer"
-                      >
-                        Wyczyść filtry
-                      </button>
-                    </div>
-                  ) : (
-                    sortedPointsWithDistance.slice(0, 50).map((item: { point: ParcelPoint; distanceKm?: number }) => (
-                      <PointListItem
-                        key={item.point.id}
-                        point={item.point}
-                        isSelected={false}
-                        distanceKm={item.distanceKm}
-                        onSelect={handleSelectPoint}
-                        onNotify={setToastMessage}
-                      />
-                    ))
-                  )}
-                </>
-              )}
+                ) : sortedPointsWithDistance.length === 0 ? (
+                  <div className="text-center py-16 px-4 text-zinc-500 bg-zinc-50 rounded-3xl border border-zinc-200/70">
+                    <MapPin className="w-8 h-8 text-zinc-300 mx-auto mb-2" />
+                    <p className="font-bold text-zinc-900 text-sm">Brak punktów spełniających kryteria</p>
+                    <p className="text-xs text-zinc-500 mt-1">Zmień filtry lub wyszukaj inny adres.</p>
+                    <button
+                      type="button"
+                      onClick={handleResetFilters}
+                      className="mt-3 px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-colors cursor-pointer"
+                    >
+                      Wyczyść filtry
+                    </button>
+                  </div>
+                ) : (
+                  sortedPointsWithDistance.slice(0, 60).map((item) => (
+                    <PointListItem
+                      key={item.point.id}
+                      point={item.point}
+                      isSelected={false}
+                      distanceKm={item.distanceKm}
+                      onSelect={handleSelectPoint}
+                      onNotify={setToastMessage}
+                    />
+                  ))
+                )}
+              </div>
             </div>
+          )}
         </aside>
 
-        {!sidebarOpen && (
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Rozwiń panel boczny"
-            className="hidden md:flex absolute top-4 left-4 z-20 p-2.5 bg-white text-zinc-800 rounded-xl shadow-md border border-zinc-200 hover:bg-zinc-50 transition-colors"
-          >
-            <PanelLeftOpen className="w-5 h-5 text-zinc-700" />
-          </button>
+        {/* Pełnoekranowy widok listy na telefonach (gdy użytkownik kliknie [Lista]) */}
+        {mobileView === 'list' && (
+          <div className="md:hidden flex-1 w-full h-full bg-white flex flex-col z-20 overflow-hidden">
+            <div className="p-3 bg-zinc-50 border-b border-zinc-200/90 space-y-3">
+              <SearchBar
+                onSelectCoordinates={handleSelectCoordinates}
+                onLocateUser={handleLocateUser}
+                isLocating={isLocating}
+                points={allPoints}
+                onSelectPoint={handleSelectPoint}
+              />
+              <CarrierFilterChips
+                selectedCarriers={selectedCarriers}
+                onToggleCarrier={handleToggleCarrier}
+                onToggleAll={handleToggleAllCarriers}
+                compact
+              />
+              <FeatureFilterChips
+                filters={featureFilters}
+                onChange={setFeatureFilters}
+                onReset={handleResetFilters}
+                hasActiveFilters={hasActiveFilters}
+                favoriteCount={favoriteIds.length}
+                compact
+              />
+            </div>
+
+            <div className="px-4 py-2 bg-white border-b border-zinc-100 flex items-center justify-between text-xs text-zinc-600">
+              <span className="font-bold">
+                Znaleziono {sortedPointsWithDistance.length} punktów
+              </span>
+              <span className="text-[11px] font-semibold text-blue-600">
+                Sortowanie: Najbliżej
+              </span>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 space-y-2">
+              {sortedPointsWithDistance.slice(0, 80).map((item) => (
+                <PointListItem
+                  key={item.point.id}
+                  point={item.point}
+                  isSelected={selectedPoint?.id === item.point.id}
+                  distanceKm={item.distanceKm}
+                  onSelect={handleSelectPoint}
+                  onNotify={setToastMessage}
+                />
+              ))}
+            </div>
+          </div>
         )}
 
-        <main className="flex-1 w-full h-full relative">
+        {/* Widok Mapy */}
+        <main
+          className={`flex-1 w-full h-full relative ${
+            mobileView === 'list' ? 'hidden md:block' : 'block'
+          }`}
+        >
+          {/* Pływające wyszukiwanie i filtry na telefonie w trybie mapy */}
+          <div className="md:hidden absolute top-2.5 left-2.5 right-2.5 z-30 space-y-2 pointer-events-none">
+            <div className="pointer-events-auto shadow-md rounded-2xl">
+              <SearchBar
+                onSelectCoordinates={handleSelectCoordinates}
+                onLocateUser={handleLocateUser}
+                isLocating={isLocating}
+                points={allPoints}
+                onSelectPoint={handleSelectPoint}
+              />
+            </div>
+            <div className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+              <CarrierFilterChips
+                selectedCarriers={selectedCarriers}
+                onToggleCarrier={handleToggleCarrier}
+                onToggleAll={handleToggleAllCarriers}
+                compact
+              />
+            </div>
+          </div>
+
           <MapView
             points={filteredPoints}
             selectedPoint={selectedPoint}
             onSelectPoint={handleSelectPoint}
             userLocation={userLocation}
             cameraTarget={cameraTarget}
-            leftPadding={sidebarOpen ? 400 : 0}
+            leftPadding={sidebarOpen ? 460 : 0}
             bottomPadding={bottomSheetState === 'half' ? 300 : bottomSheetState === 'full' ? 500 : 80}
+            isFavorite={selectedPoint ? favoriteIds.includes(selectedPoint.id) : false}
+            onToggleFavorite={handleToggleFavoritePointId}
           />
 
-          {/* Pływający przycisk GPS na telefonie (wygodny pod kciukiem, powyżej kontrolek zoomu) */}
+          {/* Pływający przycisk GPS na telefonie */}
           <button
             type="button"
             onClick={handleLocateUser}
@@ -526,60 +590,73 @@ export const App: React.FC = () => {
             {isLocating ? (
               <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
             ) : (
-              <Crosshair className={`w-5 h-5 ${userLocation ? 'text-blue-600 fill-blue-600/20' : 'text-zinc-700'}`} />
+              <Crosshair
+                className={`w-5 h-5 ${
+                  userLocation ? 'text-blue-600 fill-blue-600/20' : 'text-zinc-700'
+                }`}
+              />
             )}
           </button>
         </main>
       </div>
 
-      {/* Dolny arkusz na urządzeniach mobilnych */}
-      <BottomSheet
-        state={bottomSheetState}
-        onChangeState={setBottomSheetState}
-        headerContent={
-          selectedPoint ? (
-            <span className="font-semibold text-zinc-900 truncate">
-              {selectedPoint.name} ({selectedPoint.code})
-            </span>
-          ) : userLocation && sortedPointsWithDistance.length > 0 && sortedPointsWithDistance[0].distanceKm !== undefined ? (
-            <span className="font-semibold text-zinc-900 flex items-center gap-1.5 truncate">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-              <span>
-                Najbliższy: {sortedPointsWithDistance[0].point.code} ({formatDistance(sortedPointsWithDistance[0].distanceKm)})
+      {/* Dolny arkusz na telefonach (w trybie mapy) */}
+      {mobileView === 'map' && (
+        <BottomSheet
+          state={bottomSheetState}
+          onChangeState={setBottomSheetState}
+          headerContent={
+            selectedPoint ? (
+              <span className="font-extrabold text-zinc-900 truncate">
+                {selectedPoint.name} ({selectedPoint.code})
               </span>
-            </span>
+            ) : userLocation && sortedPointsWithDistance.length > 0 && sortedPointsWithDistance[0].distanceKm !== undefined ? (
+              <span className="font-bold text-zinc-900 flex items-center gap-1.5 truncate">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                <span>
+                  Najbliższy: {sortedPointsWithDistance[0].point.name} ({formatDistance(sortedPointsWithDistance[0].distanceKm)})
+                </span>
+              </span>
+            ) : (
+              <span className="font-bold text-zinc-900">
+                Znaleziono {sortedPointsWithDistance.length} punktów w okolicy
+              </span>
+            )
+          }
+        >
+          {selectedPoint ? (
+            <PointCard
+              point={selectedPoint}
+              stackedPoints={stackedPointsForSelected}
+              distanceKm={
+                sortedPointsWithDistance.find((item) => item.point.id === selectedPoint.id)?.distanceKm
+              }
+              onSelectPoint={setSelectedPoint}
+              onClose={() => setSelectedPoint(null)}
+              onNotify={setToastMessage}
+              isFavorite={favoriteIds.includes(selectedPoint.id)}
+              onFavoriteChange={() => setFavoriteIds(getFavoritePointIds())}
+            />
           ) : (
-            <span className="font-semibold text-zinc-800">
-              Punkty w Polsce ({filteredPoints.length.toLocaleString('pl-PL')})
-            </span>
-          )
-        }
-      >
-        {selectedPoint ? (
-          <PointCard
-            point={selectedPoint}
-            stackedPoints={stackedPointsForSelected}
-            onSelectPoint={setSelectedPoint}
-            onClose={() => setSelectedPoint(null)}
-            onNotify={setToastMessage}
-            isFavorite={favoriteIds.includes(selectedPoint.id)}
-            onFavoriteChange={() => setFavoriteIds(getFavoritePointIds())}
-          />
-        ) : (
-          <div className="space-y-2">
-            {sortedPointsWithDistance.slice(0, 40).map((item: { point: ParcelPoint; distanceKm?: number }) => (
-              <PointListItem
-                key={item.point.id}
-                point={item.point}
-                isSelected={false}
-                distanceKm={item.distanceKm}
-                onSelect={handleSelectPoint}
-                onNotify={setToastMessage}
-              />
-            ))}
-          </div>
-        )}
-      </BottomSheet>
+            <div className="space-y-2 p-1">
+              <div className="flex items-center justify-between text-xs text-zinc-500 px-1 pb-1">
+                <span className="font-semibold">Najbliższe punkty w Twojej okolicy:</span>
+                <span className="text-blue-600 font-bold">Dotknij punkt, aby zobaczyć trasę</span>
+              </div>
+              {sortedPointsWithDistance.slice(0, 30).map((item) => (
+                <PointListItem
+                  key={item.point.id}
+                  point={item.point}
+                  isSelected={false}
+                  distanceKm={item.distanceKm}
+                  onSelect={handleSelectPoint}
+                  onNotify={setToastMessage}
+                />
+              ))}
+            </div>
+          )}
+        </BottomSheet>
+      )}
 
       {/* Modal informacji o bazie danych */}
       <DatabaseInfoModal
@@ -588,7 +665,7 @@ export const App: React.FC = () => {
         manifest={manifest}
       />
 
-      {/* Powiadomienie Toast po skopiowaniu */}
+      {/* Toast powiadomień */}
       {toastMessage && (
         <Toast message={toastMessage} onClose={() => setToastMessage(null)} />
       )}
@@ -597,4 +674,3 @@ export const App: React.FC = () => {
 };
 
 export default App;
-

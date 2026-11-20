@@ -57,8 +57,11 @@ export function copyToClipboard(text: string): boolean {
   return fallbackCopy(text);
 }
 
-export function getGoogleMapsNavigationUrl(point: ParcelPoint): string {
-  return `https://www.google.com/maps/dir/?api=1&destination=${point.lat},${point.lng}`;
+export function getGoogleMapsNavigationUrl(pointOrLat: ParcelPoint | number, maybeLng?: number): string {
+  if (typeof pointOrLat === 'number') {
+    return `https://www.google.com/maps/dir/?api=1&destination=${pointOrLat},${maybeLng}`;
+  }
+  return `https://www.google.com/maps/dir/?api=1&destination=${pointOrLat.lat},${pointOrLat.lng}`;
 }
 
 const FAVORITES_KEY = 'paczkomapa_ulubione';

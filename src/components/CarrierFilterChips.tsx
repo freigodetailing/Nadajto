@@ -1,5 +1,7 @@
 import React from 'react';
+import { Check } from 'lucide-react';
 import { CarrierId, CARRIER_CONFIG } from '../types/parcel';
+import { CarrierBadge } from './CarrierBadge';
 
 interface CarrierFilterChipsProps {
   selectedCarriers: CarrierId[];
@@ -9,58 +11,47 @@ interface CarrierFilterChipsProps {
   compact?: boolean;
 }
 
-function formatCount(num: number): string {
-  if (num >= 10000) {
-    return `${(num / 1000).toFixed(1).replace('.', ',')} tys.`;
-  }
-  if (num >= 1000) {
-    return num.toLocaleString('pl-PL');
-  }
-  return String(num);
-}
-
 export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
   selectedCarriers,
   onToggleCarrier,
   onToggleAll,
-  carrierCounts = { inpost: 0, dpd: 0, dhl: 0, gls: 0, poczta: 0, orlen: 0 },
   compact = false,
 }) => {
-  const carriers: CarrierId[] = ['inpost', 'dpd', 'dhl', 'gls', 'poczta', 'orlen'];
+  const carriers: CarrierId[] = ['inpost', 'dhl', 'orlen', 'dpd', 'gls', 'poczta'];
   const allSelected = selectedCarriers.length === carriers.length;
 
   return (
-    <div className={compact ? 'flex items-center gap-1.5 shrink-0' : 'space-y-1.5'}>
-      {/* Nagłówek sekcji — na desktopie z wygodnym przełącznikiem */}
+    <div className={compact ? 'flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1' : 'space-y-2'}>
+      {/* Nagłówek sekcji z przyciskiem szybkiego zaznaczania wszystkich */}
       {!compact && (
         <div className="flex items-center justify-between px-0.5">
-          <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
-            Przewoźnicy ({selectedCarriers.length}/6)
-          </span>
+          <div className="flex items-center gap-1.5 font-bold text-xs text-zinc-900">
+            <span>🚚</span>
+            <span>Przewoźnicy</span>
+          </div>
           {onToggleAll && (
             <button
               type="button"
               onClick={onToggleAll}
-              className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer"
+              className="text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors cursor-pointer"
             >
-              {allSelected ? 'Tylko InPost' : 'Wszyscy (6)'}
+              {allSelected ? 'Odznacz wszystkie' : 'Zaznacz wszystkie'}
             </button>
           )}
         </div>
       )}
 
-      {/* Siatka przycisków przewoźników */}
+      {/* Rząd / siatka kompaktowych kafelków przewoźników */}
       <div
         className={
           compact
             ? 'flex items-center gap-1.5 shrink-0'
-            : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 gap-1.5'
+            : 'grid grid-cols-3 sm:grid-cols-6 md:grid-cols-3 lg:grid-cols-6 gap-2'
         }
       >
         {carriers.map((carrier) => {
           const conf = CARRIER_CONFIG[carrier];
           const isSelected = selectedCarriers.includes(carrier);
-          const count = carrierCounts[carrier] ?? 0;
 
           return (
             <button
@@ -68,34 +59,20 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
               type="button"
               onClick={() => onToggleCarrier(carrier)}
               aria-pressed={isSelected}
-              className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all border touch-target cursor-pointer ${
+              title={`${conf.name} — ${isSelected ? 'Włączony' : 'Wyłączony'}`}
+              className={`relative flex items-center justify-center p-1 rounded-2xl transition-all touch-target cursor-pointer group ${
                 isSelected
-                  ? 'bg-white border-zinc-300 text-zinc-900 shadow-xs ring-1 ring-zinc-200/60'
-                  : 'bg-zinc-50 border-zinc-200/60 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 opacity-60'
+                  ? 'ring-2 ring-blue-600/90 shadow-sm scale-100'
+                  : 'opacity-40 grayscale-[60%] hover:opacity-75 hover:grayscale-0 scale-95'
               }`}
             >
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span
-                  className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
-                  style={{
-                    backgroundColor: isSelected ? conf.brandColor : '#D4D4D8',
-                  }}
-                />
-                <span className="font-bold text-zinc-800 text-[11px] truncate">
-                  {conf.shortName}
-                </span>
-              </div>
+              <CarrierBadge carrier={carrier} size="lg" className="w-full h-11" />
 
-              {count > 0 && (
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-md font-semibold shrink-0 tabular-nums ${
-                    isSelected
-                      ? 'bg-zinc-100 text-zinc-600'
-                      : 'bg-zinc-200/50 text-zinc-400'
-                  }`}
-                >
-                  {formatCount(count)}
-                </span>
+              {/* Znacznik zaznaczenia w rogu (niebieskie kółko z białym ptaszkiem jak na makietach) */}
+              {isSelected && (
+                <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md border-2 border-white ring-1 ring-blue-600/20">
+                  <Check className="w-3 h-3 stroke-[3]" />
+                </div>
               )}
             </button>
           );
