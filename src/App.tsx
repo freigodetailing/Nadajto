@@ -7,10 +7,16 @@ import {
   Loader2,
   Navigation,
   Sparkles,
+  Crosshair,
 } from 'lucide-react';
 import { ParcelPoint, CarrierId, MetaManifest } from './types/parcel';
 import { parcelDataLoader } from './services/dataLoader';
-import { getSafeGeolocation } from './services/geolocation';
+import {
+  getSafeGeolocation,
+  formatDistance,
+  getCachedUserLocation,
+  saveCachedUserLocation,
+} from './services/geolocation';
 import { getFavoritePointIds } from './services/clipboard';
 
 import { MapView } from './components/MapView';
@@ -59,14 +65,53 @@ export const App: React.FC = () => {
   const [bottomSheetState, setBottomSheetState] = useState<SheetState>('collapsed');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Inicjalizacja danych
+  // Inicjalizacja danych oraz natychmiastowe zczytywanie głównej lokalizacji użytkownika
   useEffect(() => {
     setFavoriteIds(getFavoritePointIds());
+
+    // 1. Sprawdź zapisaną wcześniej lokalizację dla natychmiastowego startu bez opóźnień
+    const cached = getCachedUserLocation();
+    if (cached) {
+      setUserLocation(cached);
+    }
+
+    // 2. Załaduj bazę punktów
     parcelDataLoader.init().then((pts) => {
       setAllPoints(pts);
       setManifest(parcelDataLoader.getManifest());
       setIsLoading(false);
     });
+
+    // 3. Automatycznie zczytaj bieżącą lokalizację urządzenia (Auto-GPS na telefonie)
+    let isMounted = true;
+    const autoLocate = async () => {
+      if (typeof navigator !== 'undefined' && 'permissions' in navigator && navigator.permissions?.query) {
+        try {
+          const perm = await navigator.permissions.query({ name: 'geolocation' as PermissionName });
+          if (perm.state === 'denied') return;
+        } catch {}
+      }
+
+      try {
+        setIsLocating(true);
+        const loc = await getSafeGeolocation();
+        if (!isMounted) return;
+        setUserLocation({ lat: loc.lat, lng: loc.lng });
+        saveCachedUserLocation(loc.lat, loc.lng);
+        setToastMessage('Zlokalizowano Twoją pozycję');
+      } catch (err: any) {
+        // Ciche przechwycenie w trybie automatycznym - użytkownik może w każdej chwili kliknąć przycisk GPS ręcznie
+        console.info('Auto-geolokalizacja w tle oczekuje na decyzję użytkownika:', err?.message || err);
+      } finally {
+        if (isMounted) setIsLocating(false);
+      }
+    };
+
+    autoLocate();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   // Globalna obsługa klawisza Escape do zamykania szczegółów lub okien
@@ -87,6 +132,7 @@ export const App: React.FC = () => {
     try {
       const loc = await getSafeGeolocation();
       setUserLocation({ lat: loc.lat, lng: loc.lng });
+      saveCachedUserLocation(loc.lat, loc.lng);
       setToastMessage('Ustalono Twoją lokalizację GPS');
       setBottomSheetState('half');
     } catch (err: any) {
@@ -99,6 +145,7 @@ export const App: React.FC = () => {
   // Wybór współrzędnych z wyszukiwarki
   const handleSelectCoordinates = (lat: number, lng: number, label: string) => {
     setUserLocation({ lat, lng });
+    saveCachedUserLocation(lat, lng);
     setToastMessage(`Przeniesiono do: ${label}`);
     setBottomSheetState('half');
   };
@@ -192,55 +239,57 @@ export const App: React.FC = () => {
     return nearby.map((n) => n.point);
   }, [selectedPoint]);
 
-  const handleSelectPoint = useCallback((point: ParcelPoint) => {
+  const handleSelectPoint = useCallback((point: ParcelPoint | null) => {
     setSelectedPoint(point);
-    setBottomSheetState('half');
+    if (point) {
+      setBottomSheetState('half');
+    } else {
+      setBottomSheetState('collapsed');
+    }
   }, []);
 
   return (
     <div className="relative w-full h-[100dvh] overflow-hidden flex flex-col bg-zinc-50 text-zinc-900 font-sans">
       {/* Pływająca wyspa nawigacji i filtrów dla urządzeń mobilnych (Apple Maps / Google Maps) */}
-      <header className="md:hidden absolute top-0 left-0 right-0 z-30 p-2.5 pointer-events-none safe-top">
-        <div className="pointer-events-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-md border border-zinc-200/90 p-2 space-y-1.5">
-          {/* Rząd 1: Wyszukiwarka + Przycisk Info */}
-          <div className="flex items-center gap-1.5">
-            <div className="flex-1">
-              <SearchBar
-                onSelectCoordinates={handleSelectCoordinates}
-                onLocateUser={handleLocateUser}
-                isLocating={isLocating}
-                points={allPoints}
-                onSelectPoint={handleSelectPoint}
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => setInfoModalOpen(true)}
-              aria-label="Informacje o bazie danych"
-              className="p-2 bg-zinc-100 hover:bg-zinc-200/80 text-zinc-700 rounded-xl transition-colors touch-target flex items-center justify-center shrink-0 border border-zinc-200/70"
-            >
-              <Info className="w-4 h-4 text-zinc-600" />
-            </button>
+      <header className="md:hidden absolute top-0 left-0 right-0 z-30 p-2.5 pointer-events-none safe-top space-y-1.5">
+        {/* Rząd 1: Wyszukiwarka + Przycisk Info */}
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          <div className="flex-1 shadow-md rounded-xl">
+            <SearchBar
+              onSelectCoordinates={handleSelectCoordinates}
+              onLocateUser={handleLocateUser}
+              isLocating={isLocating}
+              points={allPoints}
+              onSelectPoint={handleSelectPoint}
+            />
           </div>
+          <button
+            type="button"
+            onClick={() => setInfoModalOpen(true)}
+            aria-label="Informacje o bazie danych"
+            className="w-10 h-10 bg-white/95 backdrop-blur-md hover:bg-white text-zinc-700 rounded-xl transition-all touch-target flex items-center justify-center shrink-0 border border-zinc-200/90 shadow-md cursor-pointer"
+          >
+            <Info className="w-4 h-4 text-zinc-600" />
+          </button>
+        </div>
 
-          {/* Rząd 2: Płynny, jednowierszowy pasek przewoźników i filtrów z czystym tłem */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-            <CarrierFilterChips
-              selectedCarriers={selectedCarriers}
-              onToggleCarrier={handleToggleCarrier}
-              onToggleAll={handleToggleAllCarriers}
-              carrierCounts={manifest?.carrierCounts}
-              compact
-            />
-            <div className="w-px h-5 bg-zinc-200 shrink-0 mx-0.5" />
-            <FeatureFilterChips
-              filters={featureFilters}
-              onChange={setFeatureFilters}
-              onReset={handleResetFilters}
-              hasActiveFilters={hasActiveFilters}
-              compact
-            />
-          </div>
+        {/* Rząd 2: Pływający, lekki pasek szybkiego filtrowania */}
+        <div className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <CarrierFilterChips
+            selectedCarriers={selectedCarriers}
+            onToggleCarrier={handleToggleCarrier}
+            onToggleAll={handleToggleAllCarriers}
+            carrierCounts={manifest?.carrierCounts}
+            compact
+          />
+          <div className="w-px h-5 bg-zinc-300/80 shrink-0 mx-0.5" />
+          <FeatureFilterChips
+            filters={featureFilters}
+            onChange={setFeatureFilters}
+            onReset={handleResetFilters}
+            hasActiveFilters={hasActiveFilters}
+            compact
+          />
         </div>
       </header>
 
@@ -435,6 +484,22 @@ export const App: React.FC = () => {
             leftPadding={sidebarOpen ? 400 : 0}
             bottomPadding={bottomSheetState === 'half' ? 300 : bottomSheetState === 'full' ? 500 : 80}
           />
+
+          {/* Pływający przycisk GPS na telefonie (wygodny pod kciukiem) */}
+          <button
+            type="button"
+            onClick={handleLocateUser}
+            disabled={isLocating}
+            aria-label="Moja lokalizacja GPS"
+            title="Moja lokalizacja GPS"
+            className="md:hidden absolute right-3 bottom-20 z-20 w-12 h-12 bg-white/95 backdrop-blur-md active:bg-zinc-100 text-zinc-900 rounded-2xl shadow-xl border border-zinc-200/90 flex items-center justify-center transition-all cursor-pointer touch-target"
+          >
+            {isLocating ? (
+              <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
+            ) : (
+              <Crosshair className={`w-5 h-5 ${userLocation ? 'text-blue-600 fill-blue-600/20' : 'text-zinc-700'}`} />
+            )}
+          </button>
         </main>
       </div>
 
@@ -451,11 +516,7 @@ export const App: React.FC = () => {
             <span className="font-semibold text-zinc-900 flex items-center gap-1.5 truncate">
               <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
               <span>
-                Najbliższy: {sortedPointsWithDistance[0].point.code} (
-                {sortedPointsWithDistance[0].distanceKm < 1
-                  ? `${Math.round(sortedPointsWithDistance[0].distanceKm * 1000)} m`
-                  : `${sortedPointsWithDistance[0].distanceKm} km`}
-                )
+                Najbliższy: {sortedPointsWithDistance[0].point.code} ({formatDistance(sortedPointsWithDistance[0].distanceKm)})
               </span>
             </span>
           ) : (

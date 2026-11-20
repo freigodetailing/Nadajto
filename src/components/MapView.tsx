@@ -21,7 +21,7 @@ function ensurePmtilesProtocol() {
 interface MapViewProps {
   points: ParcelPoint[];
   selectedPoint: ParcelPoint | null;
-  onSelectPoint: (point: ParcelPoint) => void;
+  onSelectPoint: (point: ParcelPoint | null) => void;
   userLocation: { lat: number; lng: number } | null;
   leftPadding?: number;
   bottomPadding?: number;
@@ -38,6 +38,7 @@ export const MapView: React.FC<MapViewProps> = ({
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const lastFlownLocRef = useRef<{ lat: number; lng: number } | null>(null);
   const selectedMarkerRef = useRef<maplibregl.Marker | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
 
@@ -232,6 +233,14 @@ export const MapView: React.FC<MapViewProps> = ({
         }
       });
 
+      // Kliknięcie w puste tło mapy zamyka kartę punktu
+      map.on('click', (e) => {
+        const features = map.queryRenderedFeatures(e.point, { layers: ['clusters', 'unclustered-point'] });
+        if (features.length === 0) {
+          onSelectPoint(null);
+        }
+      });
+
       map.on('mouseenter', 'clusters', () => (map.getCanvas().style.cursor = 'pointer'));
       map.on('mouseleave', 'clusters', () => (map.getCanvas().style.cursor = ''));
       map.on('mouseenter', 'unclustered-point', () => (map.getCanvas().style.cursor = 'pointer'));
@@ -282,16 +291,41 @@ export const MapView: React.FC<MapViewProps> = ({
     ) {
       if (!userMarkerRef.current) {
         const el = document.createElement('div');
-        el.className = 'w-4 h-4 bg-blue-600 rounded-full border-2 border-white shadow-md animate-gps-pulse';
+        el.className = 'w-5 h-5 bg-blue-600 rounded-full border-2 border-white shadow-lg shadow-blue-500/50 animate-gps-pulse flex items-center justify-center';
+        const inner = document.createElement('div');
+        inner.className = 'w-2 h-2 bg-white rounded-full';
+        el.appendChild(inner);
         userMarkerRef.current = new maplibregl.Marker({ element: el });
       }
       userMarkerRef.current.setLngLat([userLocation.lng, userLocation.lat]);
       userMarkerRef.current.addTo(map);
+
+      // Centrowanie mapy na nowo ustalonej lokalizacji użytkownika (gdy nie ma wybranego konkretnego punktu)
+      const prev = lastFlownLocRef.current;
+      const isNewLocation =
+        !prev ||
+        Math.abs(prev.lat - userLocation.lat) > 0.0005 ||
+        Math.abs(prev.lng - userLocation.lng) > 0.0005;
+
+      if (isNewLocation && !selectedPoint) {
+        lastFlownLocRef.current = userLocation;
+        map.flyTo({
+          center: [userLocation.lng, userLocation.lat],
+          zoom: Math.max(map.getZoom(), 15),
+          padding: {
+            left: leftPadding,
+            bottom: bottomPadding,
+            top: 40,
+            right: 40,
+          },
+          duration: 1000,
+        });
+      }
     } else if (userMarkerRef.current) {
       userMarkerRef.current.remove();
       userMarkerRef.current = null;
     }
-  }, [userLocation, mapLoaded]);
+  }, [userLocation, mapLoaded, selectedPoint, leftPadding, bottomPadding]);
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#e5e7eb]">

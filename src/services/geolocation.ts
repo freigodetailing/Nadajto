@@ -87,3 +87,43 @@ export function formatWalkingTime(distanceKm: number): string {
   }
   return `~${minutes} min pieszo`;
 }
+
+const USER_LOC_CACHE_KEY = 'paczkomapa_last_location';
+
+/**
+ * Pobiera zapisaną wcześniej lokalizację użytkownika (błyskawiczny start bez opóźnień)
+ */
+export function getCachedUserLocation(): { lat: number; lng: number } | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(USER_LOC_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      typeof parsed?.lat === 'number' &&
+      typeof parsed?.lng === 'number' &&
+      parsed.lat >= 49.0 &&
+      parsed.lat <= 54.84 &&
+      parsed.lng >= 14.12 &&
+      parsed.lng <= 24.15
+    ) {
+      return { lat: parsed.lat, lng: parsed.lng };
+    }
+  } catch {}
+  return null;
+}
+
+/**
+ * Zapisuje aktualną lokalizację użytkownika w pamięci podręcznej przeglądarki
+ */
+export function saveCachedUserLocation(lat: number, lng: number): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (lat >= 49.0 && lat <= 54.84 && lng >= 14.12 && lng <= 24.15) {
+      localStorage.setItem(
+        USER_LOC_CACHE_KEY,
+        JSON.stringify({ lat, lng, savedAt: Date.now() })
+      );
+    }
+  } catch {}
+}
