@@ -2780,26 +2780,156 @@
       ],
       "layout": {
         "text-field": [
-          "coalesce",
+          "match",
           [
-            "get",
-            "name:pl"
+            "coalesce",
+            [
+              "get",
+              "name:pl"
+            ],
+            [
+              "get",
+              "name"
+            ],
+            [
+              "get",
+              "name_en"
+            ],
+            [
+              "get",
+              "name:en"
+            ],
+            ""
           ],
           [
-            "get",
-            "name_pl"
+            "Łódź Voivodeship",
+            "Lodzkie Voivodeship",
+            "Lodz Voivodeship",
+            "województwo łódzkie",
+            "Łódzkie"
           ],
+          "woj. łódzkie",
           [
-            "get",
-            "name"
+            "Silesian Voivodeship",
+            "Slaskie Voivodeship",
+            "województwo śląskie",
+            "Śląskie"
           ],
+          "woj. śląskie",
           [
-            "get",
-            "name:latin"
+            "Mazovian Voivodeship",
+            "województwo mazowieckie",
+            "Mazowieckie"
           ],
+          "woj. mazowieckie",
           [
-            "get",
-            "name_en"
+            "Lesser Poland Voivodeship",
+            "Malopolskie Voivodeship",
+            "województwo małopolskie",
+            "Małopolskie"
+          ],
+          "woj. małopolskie",
+          [
+            "Greater Poland Voivodeship",
+            "Wielkopolskie Voivodeship",
+            "województwo wielkopolskie",
+            "Wielkopolskie"
+          ],
+          "woj. wielkopolskie",
+          [
+            "Lower Silesian Voivodeship",
+            "Dolnoslaskie Voivodeship",
+            "województwo dolnośląskie",
+            "Dolnośląskie"
+          ],
+          "woj. dolnośląskie",
+          [
+            "Pomeranian Voivodeship",
+            "Pomorskie Voivodeship",
+            "województwo pomorskie",
+            "Pomorskie"
+          ],
+          "woj. pomorskie",
+          [
+            "West Pomeranian Voivodeship",
+            "Zachodniopomorskie Voivodeship",
+            "województwo zachodniopomorskie",
+            "Zachodniopomorskie"
+          ],
+          "woj. zachodniopomorskie",
+          [
+            "Kuyavian-Pomeranian Voivodeship",
+            "Kujawsko-Pomorskie Voivodeship",
+            "województwo kujawsko-pomorskie",
+            "Kujawsko-Pomorskie"
+          ],
+          "woj. kujawsko-pomorskie",
+          [
+            "Lublin Voivodeship",
+            "województwo lubelskie",
+            "Lubelskie"
+          ],
+          "woj. lubelskie",
+          [
+            "Subcarpathian Voivodeship",
+            "Podkarpackie Voivodeship",
+            "województwo podkarpackie",
+            "Podkarpackie"
+          ],
+          "woj. podkarpackie",
+          [
+            "Podlaskie Voivodeship",
+            "województwo podlaskie",
+            "Podlaskie"
+          ],
+          "woj. podlaskie",
+          [
+            "Świętokrzyskie Voivodeship",
+            "Swietokrzyskie Voivodeship",
+            "województwo świętokrzyskie",
+            "Świętokrzyskie"
+          ],
+          "woj. świętokrzyskie",
+          [
+            "Opole Voivodeship",
+            "Opolskie Voivodeship",
+            "województwo opolskie",
+            "Opolskie"
+          ],
+          "woj. opolskie",
+          [
+            "Lubusz Voivodeship",
+            "Lubuskie Voivodeship",
+            "województwo lubuskie",
+            "Lubuskie"
+          ],
+          "woj. lubuskie",
+          [
+            "Warmian-Masurian Voivodeship",
+            "Warminsko-Mazurskie Voivodeship",
+            "województwo warmińsko-mazurskie",
+            "Warmińsko-Mazurskie"
+          ],
+          "woj. warmińsko-mazurskie",
+          [
+            "coalesce",
+            [
+              "get",
+              "name:pl"
+            ],
+            [
+              "get",
+              "name_pl"
+            ],
+            [
+              "get",
+              "name"
+            ],
+            [
+              "get",
+              "name:latin"
+            ],
+            ""
           ]
         ],
         "text-font": [
@@ -2820,10 +2950,10 @@
           8,
           14
         ],
-        "text-transform": "uppercase"
+        "text-transform": "none"
       },
       "paint": {
-        "text-color": "#333",
+        "text-color": "#71717a",
         "text-halo-blur": 1,
         "text-halo-color": "#fff",
         "text-halo-width": 1
@@ -3045,26 +3175,97 @@
       ],
       "layout": {
         "text-field": [
-          "coalesce",
+          "match",
           [
-            "get",
-            "name:pl"
+            "coalesce",
+            [
+              "get",
+              "name:pl"
+            ],
+            [
+              "get",
+              "name"
+            ],
+            [
+              "get",
+              "name:latin"
+            ],
+            [
+              "get",
+              "name_en"
+            ],
+            ""
           ],
           [
-            "get",
-            "name_pl"
+            "Poland",
+            "Polska"
           ],
+          "",
           [
-            "get",
-            "name"
+            "Germany",
+            "Deutschland"
           ],
+          "Niemcy",
           [
-            "get",
-            "name:latin"
+            "Czechia",
+            "Czech Republic",
+            "Česko"
           ],
+          "Czechy",
           [
-            "get",
-            "name_en"
+            "Slovakia",
+            "Slovensko"
+          ],
+          "Słowacja",
+          [
+            "Ukraine",
+            "Ukrayina"
+          ],
+          "Ukraina",
+          [
+            "Belarus",
+            "Belarus'"
+          ],
+          "Białoruś",
+          [
+            "Lithuania",
+            "Lietuva"
+          ],
+          "Litwa",
+          [
+            "Russia",
+            "Rossiya"
+          ],
+          "Rosja",
+          [
+            "Sweden",
+            "Sverige"
+          ],
+          "Szwecja",
+          [
+            "Denmark",
+            "Danmark"
+          ],
+          "Dania",
+          [
+            "coalesce",
+            [
+              "get",
+              "name:pl"
+            ],
+            [
+              "get",
+              "name_pl"
+            ],
+            [
+              "get",
+              "name"
+            ],
+            [
+              "get",
+              "name:latin"
+            ],
+            ""
           ]
         ],
         "text-font": [
@@ -3083,7 +3284,8 @@
           9,
           7,
           17
-        ]
+        ],
+        "text-transform": "none"
       },
       "paint": {
         "text-color": "#000",
@@ -3119,26 +3321,97 @@
       ],
       "layout": {
         "text-field": [
-          "coalesce",
+          "match",
           [
-            "get",
-            "name:pl"
+            "coalesce",
+            [
+              "get",
+              "name:pl"
+            ],
+            [
+              "get",
+              "name"
+            ],
+            [
+              "get",
+              "name:latin"
+            ],
+            [
+              "get",
+              "name_en"
+            ],
+            ""
           ],
           [
-            "get",
-            "name_pl"
+            "Poland",
+            "Polska"
           ],
+          "",
           [
-            "get",
-            "name"
+            "Germany",
+            "Deutschland"
           ],
+          "Niemcy",
           [
-            "get",
-            "name:latin"
+            "Czechia",
+            "Czech Republic",
+            "Česko"
           ],
+          "Czechy",
           [
-            "get",
-            "name_en"
+            "Slovakia",
+            "Slovensko"
+          ],
+          "Słowacja",
+          [
+            "Ukraine",
+            "Ukrayina"
+          ],
+          "Ukraina",
+          [
+            "Belarus",
+            "Belarus'"
+          ],
+          "Białoruś",
+          [
+            "Lithuania",
+            "Lietuva"
+          ],
+          "Litwa",
+          [
+            "Russia",
+            "Rossiya"
+          ],
+          "Rosja",
+          [
+            "Sweden",
+            "Sverige"
+          ],
+          "Szwecja",
+          [
+            "Denmark",
+            "Danmark"
+          ],
+          "Dania",
+          [
+            "coalesce",
+            [
+              "get",
+              "name:pl"
+            ],
+            [
+              "get",
+              "name_pl"
+            ],
+            [
+              "get",
+              "name"
+            ],
+            [
+              "get",
+              "name:latin"
+            ],
+            ""
           ]
         ],
         "text-font": [
@@ -3157,7 +3430,8 @@
           9,
           5,
           17
-        ]
+        ],
+        "text-transform": "none"
       },
       "paint": {
         "text-color": "#000",
@@ -3193,26 +3467,97 @@
       ],
       "layout": {
         "text-field": [
-          "coalesce",
+          "match",
           [
-            "get",
-            "name:pl"
+            "coalesce",
+            [
+              "get",
+              "name:pl"
+            ],
+            [
+              "get",
+              "name"
+            ],
+            [
+              "get",
+              "name:latin"
+            ],
+            [
+              "get",
+              "name_en"
+            ],
+            ""
           ],
           [
-            "get",
-            "name_pl"
+            "Poland",
+            "Polska"
           ],
+          "",
           [
-            "get",
-            "name"
+            "Germany",
+            "Deutschland"
           ],
+          "Niemcy",
           [
-            "get",
-            "name:latin"
+            "Czechia",
+            "Czech Republic",
+            "Česko"
           ],
+          "Czechy",
           [
-            "get",
-            "name_en"
+            "Slovakia",
+            "Slovensko"
+          ],
+          "Słowacja",
+          [
+            "Ukraine",
+            "Ukrayina"
+          ],
+          "Ukraina",
+          [
+            "Belarus",
+            "Belarus'"
+          ],
+          "Białoruś",
+          [
+            "Lithuania",
+            "Lietuva"
+          ],
+          "Litwa",
+          [
+            "Russia",
+            "Rossiya"
+          ],
+          "Rosja",
+          [
+            "Sweden",
+            "Sverige"
+          ],
+          "Szwecja",
+          [
+            "Denmark",
+            "Danmark"
+          ],
+          "Dania",
+          [
+            "coalesce",
+            [
+              "get",
+              "name:pl"
+            ],
+            [
+              "get",
+              "name_pl"
+            ],
+            [
+              "get",
+              "name"
+            ],
+            [
+              "get",
+              "name:latin"
+            ],
+            ""
           ]
         ],
         "text-font": [
@@ -3231,7 +3576,8 @@
           9,
           4,
           17
-        ]
+        ],
+        "text-transform": "none"
       },
       "paint": {
         "text-color": "#000",

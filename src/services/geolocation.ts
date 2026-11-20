@@ -4,63 +4,127 @@ export interface GeolocationState {
   accuracy: number;
 }
 
+const POLAND_BOUNDS = {
+  minLat: 49.0,
+  maxLat: 54.84,
+  minLng: 14.12,
+  maxLng: 24.15,
+};
+
+function isInPoland(lat: number, lng: number): boolean {
+  return (
+    lat >= POLAND_BOUNDS.minLat &&
+    lat <= POLAND_BOUNDS.maxLat &&
+    lng >= POLAND_BOUNDS.minLng &&
+    lng <= POLAND_BOUNDS.maxLng
+  );
+}
+
 /**
- * Bezpieczne pobieranie geolokalizacji w przeglądarce:
+ * Bezpieczne pobieranie geolokalizacji w przeglądarce o najwyższej dostępnej precyzji:
  * ZGODNIE Z AGENTS.md (Reguła 6):
  * - NIGDY timeout: Infinity (wywołuje błąd w Safari)
  * - Dwustopniowa próba: enableHighAccuracy: true -> false
+ * - Świeży odczyt z czujnika (maksymalnie krótki cache, by wykluczyć przestarzałe pozycje)
  */
-export async function getSafeGeolocation(): Promise<GeolocationState> {
+export async function getSafeGeolocation(options?: { forceFresh?: boolean }): Promise<GeolocationState> {
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
     throw new Error('Twoja przeglądarka nie obsługuje geolokalizacji.');
   }
 
-  // Etap 1: wysoka dokładność GPS
+  // Etap 1: natychmiastowy odczyt GPS o wysokiej dokładności
   try {
-    return await new Promise<GeolocationState>((resolve, reject) => {
+    const state = await new Promise<GeolocationState>((resolve, reject) => {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           resolve({
             lat: pos.coords.latitude,
             lng: pos.coords.longitude,
-            accuracy: pos.coords.accuracy,
+            accuracy: Math.round(pos.coords.accuracy || 10),
           });
         },
         (err) => reject(err),
         {
           enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 60000,
+          timeout: 6000,
+          maximumAge: options?.forceFresh ? 5000 : 30000,
         }
       );
     });
+
+    if (!isInPoland(state.lat, state.lng)) {
+      throw new Error('Twoja lokalizacja znajduje się poza terytorium Polski. Wpisz polskie miasto w wyszukiwarce.');
+    }
+    return state;
   } catch (err: any) {
-    // Jeśli odmówiono zgody (kod 1), nie ponawiaj
+    // Jeśli odmówiono zgody (kod 1 = PERMISSION_DENIED) lub lokalizacja poza PL, nie ponawiaj
     if (err && err.code === 1) {
-      throw new Error('Brak zgody na geolokalizację. Wpisz swoją ulicę lub miasto w wyszukiwarce powyżej.');
+      throw new Error('Brak uprawnienia do geolokalizacji. Zezwól na dostęp do lokalizacji w przeglądarce.');
+    }
+    if (err && err.message && err.message.includes('poza terytorium Polski')) {
+      throw err;
     }
 
-    // Etap 2: fallback do szybszej lokalizacji sieciowej
-    return await new Promise<GeolocationState>((resolve, reject) => {
+    // Etap 2: fallback do lokalizacji sieciowej z krótkim timeoutem
+    const fallbackState = await new Promise<GeolocationState>((resolve, reject) => {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           resolve({
             lat: pos.coords.latitude,
             lng: pos.coords.longitude,
-            accuracy: pos.coords.accuracy,
+            accuracy: Math.round(pos.coords.accuracy || 45),
           });
         },
         () => {
-          reject(new Error('Nie udało się ustalić Twojej lokalizacji. Wpisz adres w wyszukiwarce.'));
+          reject(new Error('Nie udało się ustalić dokładnej lokalizacji GPS. Wpisz adres w wyszukiwarce.'));
         },
         {
           enableHighAccuracy: false,
-          timeout: 12000,
-          maximumAge: 300000,
+          timeout: 10000,
+          maximumAge: 10000,
         }
       );
     });
+
+    if (!isInPoland(fallbackState.lat, fallbackState.lng)) {
+      throw new Error('Twoja lokalizacja znajduje się poza terytorium Polski. Wpisz polskie miasto w wyszukiwarce.');
+    }
+    return fallbackState;
   }
+}
+
+/**
+ * Ciągłe śledzenie pozycji w czasie rzeczywistym podczas poruszania się
+ */
+export function watchUserLocation(
+  onUpdate: (loc: GeolocationState) => void,
+  onError?: (err: Error) => void
+): () => void {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    return () => {};
+  }
+  const watchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      if (isInPoland(lat, lng)) {
+        onUpdate({
+          lat,
+          lng,
+          accuracy: Math.round(pos.coords.accuracy || 10),
+        });
+      }
+    },
+    (err) => {
+      if (onError) onError(new Error(err.message));
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 3000,
+    }
+  );
+  return () => navigator.geolocation.clearWatch(watchId);
 }
 
 /**
@@ -93,7 +157,7 @@ const USER_LOC_CACHE_KEY = 'paczkomapa_last_location';
 /**
  * Pobiera zapisaną wcześniej lokalizację użytkownika (błyskawiczny start bez opóźnień)
  */
-export function getCachedUserLocation(): { lat: number; lng: number } | null {
+export function getCachedUserLocation(): GeolocationState | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = localStorage.getItem(USER_LOC_CACHE_KEY);
@@ -107,7 +171,11 @@ export function getCachedUserLocation(): { lat: number; lng: number } | null {
       parsed.lng >= 14.12 &&
       parsed.lng <= 24.15
     ) {
-      return { lat: parsed.lat, lng: parsed.lng };
+      return {
+        lat: parsed.lat,
+        lng: parsed.lng,
+        accuracy: typeof parsed.accuracy === 'number' ? parsed.accuracy : 25,
+      };
     }
   } catch {}
   return null;
@@ -116,13 +184,13 @@ export function getCachedUserLocation(): { lat: number; lng: number } | null {
 /**
  * Zapisuje aktualną lokalizację użytkownika w pamięci podręcznej przeglądarki
  */
-export function saveCachedUserLocation(lat: number, lng: number): void {
+export function saveCachedUserLocation(lat: number, lng: number, accuracy?: number): void {
   if (typeof window === 'undefined') return;
   try {
     if (lat >= 49.0 && lat <= 54.84 && lng >= 14.12 && lng <= 24.15) {
       localStorage.setItem(
         USER_LOC_CACHE_KEY,
-        JSON.stringify({ lat, lng, savedAt: Date.now() })
+        JSON.stringify({ lat, lng, accuracy: accuracy || 15, savedAt: Date.now() })
       );
     }
   } catch {}

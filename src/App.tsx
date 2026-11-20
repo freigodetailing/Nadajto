@@ -16,10 +16,12 @@ import {
   formatDistance,
   getCachedUserLocation,
   saveCachedUserLocation,
+  watchUserLocation,
+  GeolocationState,
 } from './services/geolocation';
 import { getFavoritePointIds } from './services/clipboard';
 
-import { MapView } from './components/MapView';
+import { MapView, CameraTarget } from './components/MapView';
 import { SearchBar } from './components/SearchBar';
 import { CarrierFilterChips } from './components/CarrierFilterChips';
 import { FeatureFilterChips, FilterState } from './components/FeatureFilterChips';
@@ -55,7 +57,8 @@ export const App: React.FC = () => {
   });
 
   // Stan lokalizacji użytkownika i wybranego punktu
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [userLocation, setUserLocation] = useState<GeolocationState | null>(null);
+  const [cameraTarget, setCameraTarget] = useState<CameraTarget | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [selectedPoint, setSelectedPoint] = useState<ParcelPoint | null>(null);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
@@ -74,6 +77,7 @@ export const App: React.FC = () => {
     const cached = getCachedUserLocation();
     if (cached) {
       setUserLocation(cached);
+      setCameraTarget({ lat: cached.lat, lng: cached.lng, zoom: 16, timestamp: Date.now() });
     }
 
     // 2. Załaduj bazę punktów
@@ -97,9 +101,11 @@ export const App: React.FC = () => {
         setIsLocating(true);
         const loc = await getSafeGeolocation();
         if (!isMounted) return;
-        setUserLocation({ lat: loc.lat, lng: loc.lng });
-        saveCachedUserLocation(loc.lat, loc.lng);
-        setToastMessage('Zlokalizowano Twoją pozycję');
+        setUserLocation(loc);
+        saveCachedUserLocation(loc.lat, loc.lng, loc.accuracy);
+        setCameraTarget({ lat: loc.lat, lng: loc.lng, zoom: 16, timestamp: Date.now() });
+        const accText = loc.accuracy ? ` (±${Math.round(loc.accuracy)} m)` : '';
+        setToastMessage(`Zlokalizowano w Twojej okolicy${accText}`);
       } catch (err: any) {
         // Ciche przechwycenie w trybie automatycznym - użytkownik może w każdej chwili kliknąć przycisk GPS ręcznie
         console.info('Auto-geolokalizacja w tle oczekuje na decyzję użytkownika:', err?.message || err);
@@ -114,6 +120,23 @@ export const App: React.FC = () => {
       isMounted = false;
     };
   }, []);
+
+  // Ciągła aktualizacja współrzędnych i odległości podczas przemieszczania się
+  useEffect(() => {
+    if (!userLocation) return;
+    const unwatch = watchUserLocation((newLoc) => {
+      setUserLocation((prev) => {
+        if (!prev) return newLoc;
+        const dist = Math.hypot(newLoc.lat - prev.lat, newLoc.lng - prev.lng) * 111000;
+        if (dist > 3 || (newLoc.accuracy && (!prev.accuracy || newLoc.accuracy < prev.accuracy))) {
+          saveCachedUserLocation(newLoc.lat, newLoc.lng, newLoc.accuracy);
+          return newLoc;
+        }
+        return prev;
+      });
+    });
+    return () => unwatch();
+  }, [Boolean(userLocation)]);
 
   // Globalna obsługa klawisza Escape do zamykania szczegółów lub okien
   useEffect(() => {
@@ -131,10 +154,13 @@ export const App: React.FC = () => {
   const handleLocateUser = async () => {
     setIsLocating(true);
     try {
-      const loc = await getSafeGeolocation();
-      setUserLocation({ lat: loc.lat, lng: loc.lng });
-      saveCachedUserLocation(loc.lat, loc.lng);
-      setToastMessage('Ustalono Twoją lokalizację GPS');
+      // Wymuś najświeższy odczyt GPS z czujnika
+      const loc = await getSafeGeolocation({ forceFresh: true });
+      setUserLocation(loc);
+      saveCachedUserLocation(loc.lat, loc.lng, loc.accuracy);
+      setCameraTarget({ lat: loc.lat, lng: loc.lng, zoom: 16, timestamp: Date.now() });
+      const accText = loc.accuracy ? ` (dokładność: ±${Math.round(loc.accuracy)} m)` : '';
+      setToastMessage(`Ustalono Twoją lokalizację GPS${accText}`);
       setBottomSheetState('half');
     } catch (err: any) {
       setToastMessage(err.message || 'Nie udało się pobrać lokalizacji GPS');
@@ -145,8 +171,9 @@ export const App: React.FC = () => {
 
   // Wybór współrzędnych z wyszukiwarki
   const handleSelectCoordinates = (lat: number, lng: number, label: string) => {
-    setUserLocation({ lat, lng });
-    saveCachedUserLocation(lat, lng);
+    setUserLocation({ lat, lng, accuracy: 15 });
+    saveCachedUserLocation(lat, lng, 15);
+    setCameraTarget({ lat, lng, zoom: 16, timestamp: Date.now() });
     setToastMessage(`Przeniesiono do: ${label}`);
     setBottomSheetState('half');
   };
@@ -482,18 +509,19 @@ export const App: React.FC = () => {
             selectedPoint={selectedPoint}
             onSelectPoint={handleSelectPoint}
             userLocation={userLocation}
+            cameraTarget={cameraTarget}
             leftPadding={sidebarOpen ? 400 : 0}
             bottomPadding={bottomSheetState === 'half' ? 300 : bottomSheetState === 'full' ? 500 : 80}
           />
 
-          {/* Pływający przycisk GPS na telefonie (wygodny pod kciukiem) */}
+          {/* Pływający przycisk GPS na telefonie (wygodny pod kciukiem, powyżej kontrolek zoomu) */}
           <button
             type="button"
             onClick={handleLocateUser}
             disabled={isLocating}
             aria-label="Moja lokalizacja GPS"
             title="Moja lokalizacja GPS"
-            className="md:hidden absolute right-3 bottom-20 z-20 w-12 h-12 bg-white/95 backdrop-blur-md active:bg-zinc-100 text-zinc-900 rounded-2xl shadow-xl border border-zinc-200/90 flex items-center justify-center transition-all cursor-pointer touch-target"
+            className="md:hidden absolute right-3.5 bottom-36 z-20 w-12 h-12 bg-white/95 backdrop-blur-md active:bg-zinc-100 text-zinc-900 rounded-2xl shadow-xl border border-zinc-200/90 flex items-center justify-center transition-all cursor-pointer touch-target"
           >
             {isLocating ? (
               <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />

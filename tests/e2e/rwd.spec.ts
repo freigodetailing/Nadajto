@@ -70,6 +70,6 @@ test.describe('PaczkoMapa PL — Testy RWD i Interakcji (Desktop & Mobile)', () 
 
     const toast = page.locator('[role="status"]');
     await expect(toast).toBeVisible({ timeout: 5000 });
-    await expect(toast).toContainText(/Ustalono Twoją lokalizację GPS/i);
+    await expect(toast).toContainText(/Ustalono.*lokalizację GPS/i);
   });
 });

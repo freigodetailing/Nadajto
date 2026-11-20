@@ -18,13 +18,42 @@ function ensurePmtilesProtocol() {
   }
 }
 
+export interface CameraTarget {
+  lat: number;
+  lng: number;
+  zoom?: number;
+  timestamp: number;
+}
+
 interface MapViewProps {
   points: ParcelPoint[];
   selectedPoint: ParcelPoint | null;
   onSelectPoint: (point: ParcelPoint | null) => void;
-  userLocation: { lat: number; lng: number } | null;
+  userLocation: { lat: number; lng: number; accuracy?: number } | null;
+  cameraTarget?: CameraTarget | null;
   leftPadding?: number;
   bottomPadding?: number;
+}
+
+function createGeoJSONCircle(center: [number, number], radiusInMeters: number, points = 48): GeoJSON.Feature<GeoJSON.Polygon> {
+  const [lng, lat] = center;
+  const coords: [number, number][] = [];
+  const km = Math.max(radiusInMeters, 5) / 1000;
+  const distanceX = km / (111.32 * Math.cos((lat * Math.PI) / 180));
+  const distanceY = km / 110.574;
+
+  for (let i = 0; i < points; i++) {
+    const theta = (i / points) * (2 * Math.PI);
+    const x = distanceX * Math.cos(theta);
+    const y = distanceY * Math.sin(theta);
+    coords.push([lng + x, lat + y]);
+  }
+  coords.push(coords[0]);
+  return {
+    type: 'Feature',
+    properties: {},
+    geometry: { type: 'Polygon', coordinates: [coords] },
+  };
 }
 
 export const MapView: React.FC<MapViewProps> = ({
@@ -32,13 +61,13 @@ export const MapView: React.FC<MapViewProps> = ({
   selectedPoint,
   onSelectPoint,
   userLocation,
+  cameraTarget,
   leftPadding = 0,
   bottomPadding = 0,
 }) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
-  const lastFlownLocRef = useRef<{ lat: number; lng: number } | null>(null);
   const selectedMarkerRef = useRef<maplibregl.Marker | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
 
@@ -343,9 +372,20 @@ export const MapView: React.FC<MapViewProps> = ({
 
     if (selectedPoint) {
       if (!selectedMarkerRef.current) {
-        const el = document.createElement('div');
-        el.className = 'w-7 h-7 rounded-full border-2 border-zinc-950 bg-amber-400/20 shadow-md pointer-events-none animate-pulse';
-        selectedMarkerRef.current = new maplibregl.Marker({ element: el });
+        const root = document.createElement('div');
+        root.className = 'selected-point-marker-root relative flex items-center justify-center pointer-events-none';
+        root.style.width = '28px';
+        root.style.height = '28px';
+
+        const ring = document.createElement('div');
+        ring.className =
+          'w-7 h-7 rounded-full border-2 border-zinc-950 bg-amber-400/25 shadow-md pointer-events-none animate-pulse';
+        root.appendChild(ring);
+
+        selectedMarkerRef.current = new maplibregl.Marker({
+          element: root,
+          anchor: 'center',
+        });
       }
       selectedMarkerRef.current.setLngLat([selectedPoint.lng, selectedPoint.lat]);
       selectedMarkerRef.current.addTo(map);
@@ -367,6 +407,25 @@ export const MapView: React.FC<MapViewProps> = ({
     }
   }, [selectedPoint, mapLoaded, leftPadding, bottomPadding]);
 
+  // Reagowanie na bezpośrednie polecenie wycentrowania kamery (kliknięcie GPS, wybór adresu)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded || !cameraTarget) return;
+
+    map.flyTo({
+      center: [cameraTarget.lng, cameraTarget.lat],
+      zoom: cameraTarget.zoom ?? 16,
+      padding: {
+        left: leftPadding,
+        bottom: bottomPadding,
+        top: 40,
+        right: 40,
+      },
+      duration: 1100,
+    });
+  }, [cameraTarget, mapLoaded, leftPadding, bottomPadding]);
+
+  // Znacznik lokalizacji użytkownika i okrąg dokładności GPS
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
@@ -379,42 +438,99 @@ export const MapView: React.FC<MapViewProps> = ({
       userLocation.lng <= 26
     ) {
       if (!userMarkerRef.current) {
-        const el = document.createElement('div');
-        el.className = 'w-5 h-5 bg-blue-600 rounded-full border-2 border-white shadow-lg shadow-blue-500/50 animate-gps-pulse flex items-center justify-center';
-        const inner = document.createElement('div');
-        inner.className = 'w-2 h-2 bg-white rounded-full';
-        el.appendChild(inner);
-        userMarkerRef.current = new maplibregl.Marker({ element: el });
+        // Kontener główny dla MapLibre - czysty element bez animacji CSS modyfikujących transform,
+        // co zapobiega konfliktom z inline style.transform i resetowaniu pozycji do (0, 0)
+        const root = document.createElement('div');
+        root.className = 'user-gps-marker-root relative flex items-center justify-center pointer-events-none';
+        root.style.width = '24px';
+        root.style.height = '24px';
+
+        // Rozchodząca się fala radaru (animacja wyłącznie na dziecku)
+        const radar = document.createElement('div');
+        radar.className = 'absolute w-6 h-6 rounded-full bg-blue-500/40 animate-gps-radar pointer-events-none';
+
+        // Subtelna poświata
+        const aura = document.createElement('div');
+        aura.className = 'absolute w-6 h-6 rounded-full bg-blue-500/20 pointer-events-none';
+
+        // Precyzyjny rdzeń punktu lokalizacji (design w standardzie Apple Maps / Google Maps)
+        const dot = document.createElement('div');
+        dot.className =
+          'relative w-[18px] h-[18px] bg-[#007AFF] rounded-full border-[2.5px] border-white shadow-[0_2px_8px_rgba(0,122,255,0.7)] flex items-center justify-center';
+
+        const pip = document.createElement('div');
+        pip.className = 'w-1.5 h-1.5 bg-white rounded-full shadow-sm';
+        dot.appendChild(pip);
+
+        root.appendChild(radar);
+        root.appendChild(aura);
+        root.appendChild(dot);
+
+        userMarkerRef.current = new maplibregl.Marker({
+          element: root,
+          anchor: 'center',
+        });
       }
       userMarkerRef.current.setLngLat([userLocation.lng, userLocation.lat]);
       userMarkerRef.current.addTo(map);
 
-      // Centrowanie mapy na nowo ustalonej lokalizacji użytkownika (gdy nie ma wybranego konkretnego punktu)
-      const prev = lastFlownLocRef.current;
-      const isNewLocation =
-        !prev ||
-        Math.abs(prev.lat - userLocation.lat) > 0.0005 ||
-        Math.abs(prev.lng - userLocation.lng) > 0.0005;
+      // Aktualizacja okręgu dokładności GPS w metrach (widocznego dla użytkownika)
+      const accuracyRadius =
+        userLocation.accuracy && userLocation.accuracy > 5
+          ? Math.min(userLocation.accuracy, 250)
+          : 20;
+      const circleFeature = createGeoJSONCircle(
+        [userLocation.lng, userLocation.lat],
+        accuracyRadius
+      );
 
-      if (isNewLocation && !selectedPoint) {
-        lastFlownLocRef.current = userLocation;
-        map.flyTo({
-          center: [userLocation.lng, userLocation.lat],
-          zoom: Math.max(map.getZoom(), 15),
-          padding: {
-            left: leftPadding,
-            bottom: bottomPadding,
-            top: 40,
-            right: 40,
+      if (map.getSource('user-accuracy-source')) {
+        (map.getSource('user-accuracy-source') as maplibregl.GeoJSONSource).setData(circleFeature);
+      } else {
+        map.addSource('user-accuracy-source', {
+          type: 'geojson',
+          data: circleFeature,
+        });
+        const beforeLayer = map.getLayer('clusters') ? 'clusters' : undefined;
+        map.addLayer(
+          {
+            id: 'user-accuracy-layer-fill',
+            type: 'fill',
+            source: 'user-accuracy-source',
+            paint: {
+              'fill-color': '#007AFF',
+              'fill-opacity': 0.1,
+            },
           },
-          duration: 1000,
+          beforeLayer
+        );
+        map.addLayer(
+          {
+            id: 'user-accuracy-layer-stroke',
+            type: 'line',
+            source: 'user-accuracy-source',
+            paint: {
+              'line-color': '#007AFF',
+              'line-width': 1.5,
+              'line-opacity': 0.35,
+            },
+          },
+          beforeLayer
+        );
+      }
+    } else {
+      if (userMarkerRef.current) {
+        userMarkerRef.current.remove();
+        userMarkerRef.current = null;
+      }
+      if (map.getSource('user-accuracy-source')) {
+        (map.getSource('user-accuracy-source') as maplibregl.GeoJSONSource).setData({
+          type: 'FeatureCollection',
+          features: [],
         });
       }
-    } else if (userMarkerRef.current) {
-      userMarkerRef.current.remove();
-      userMarkerRef.current = null;
     }
-  }, [userLocation, mapLoaded, selectedPoint, leftPadding, bottomPadding]);
+  }, [userLocation, mapLoaded]);
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#e5e7eb]">
