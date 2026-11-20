@@ -58,11 +58,30 @@ html, body, #root {
   min-height: 44px;
 }
 
+/* Elegancka podziałka liniowa skali mapy */
+.maplibregl-ctrl-scale {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(4px) !important;
+  border: 1px solid rgba(212, 212, 216, 0.9) !important;
+  border-top: none !important;
+  border-radius: 0 0 4px 4px !important;
+  color: #18181b !important;
+  font-weight: 700 !important;
+  font-size: 10px !important;
+  padding: 1px 6px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+  line-height: 1.2 !important;
+}
+
 /* Pozycjonowanie kontrolek MapLibre na mobile powyżej dolnego arkusza */
 @media (max-width: 767px) {
   .maplibregl-ctrl-bottom-right {
     bottom: 78px !important;
     right: 12px !important;
+  }
+  .maplibregl-ctrl-bottom-left {
+    bottom: 78px !important;
+    left: 12px !important;
   }
 }
 

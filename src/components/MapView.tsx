@@ -72,6 +72,13 @@ export const MapView: React.FC<MapViewProps> = ({
     });
     map.addControl(attribControl, 'bottom-right');
 
+    // Podziałka liniowa skali mapy w jednostkach metrycznych (m / km)
+    const scaleControl = new maplibregl.ScaleControl({
+      maxWidth: 120,
+      unit: 'metric',
+    });
+    map.addControl(scaleControl, 'bottom-left');
+
     // Spolszczenie etykiet dostępności i podpowiedzi przycisków kontrolnych MapLibre
     const localizeControls = () => {
       if (!mapContainer.current) return;
@@ -155,7 +162,7 @@ export const MapView: React.FC<MapViewProps> = ({
         clusterRadius: 45,
       });
 
-      // Eleganckie pierścienie klastrów
+      // Skalowane klastry o zbalansowanych proporcjach i kolorach gęstości
       map.addLayer({
         id: 'clusters',
         type: 'circle',
@@ -165,15 +172,29 @@ export const MapView: React.FC<MapViewProps> = ({
           'circle-color': [
             'step',
             ['get', 'point_count'],
-            '#27272A',
-            15,
-            '#1E293B',
+            '#0284C7', // 2-9 punktów: jasny błękit
+            10,
+            '#2563EB', // 10-49 punktów: kobalt
             50,
-            '#2563EB',
+            '#4F46E5', // 50-199 punktów: indygo
             200,
-            '#4F46E5',
+            '#7C3AED', // 200-999 punktów: fiolet
+            1000,
+            '#EA580C', // 1000+ punktów: pomarańcz/bursztyn
           ],
-          'circle-radius': ['step', ['get', 'point_count'], 16, 15, 20, 100, 26],
+          'circle-radius': [
+            'step',
+            ['get', 'point_count'],
+            13, // 2-9 punktów: 13px (zgrabne, nie zasłaniają mapy)
+            10,
+            17, // 10-49 punktów: 17px
+            50,
+            21, // 50-199 punktów: 21px
+            200,
+            25, // 200-999 punktów: 25px
+            1000,
+            29, // 1000+ punktów: 29px
+          ],
           'circle-stroke-width': 2.5,
           'circle-stroke-color': '#ffffff',
           'circle-opacity': 0.95,
@@ -187,15 +208,23 @@ export const MapView: React.FC<MapViewProps> = ({
         filter: ['has', 'point_count'],
         layout: {
           'text-field': '{point_count_abbreviated}',
-          'text-font': ['Noto Sans Regular'],
-          'text-size': 12,
+          'text-font': ['Noto Sans Bold'],
+          'text-size': [
+            'step',
+            ['get', 'point_count'],
+            11,
+            10,
+            12,
+            200,
+            13,
+          ],
         },
         paint: {
           'text-color': '#ffffff',
         },
       });
 
-      // Pojedyncze punkty bez klastra
+      // Pojedyncze punkty bez klastra — dynamicznie skalowane z poziomem przybliżenia (zoom)
       map.addLayer({
         id: 'unclustered-point',
         type: 'circle',
@@ -203,9 +232,56 @@ export const MapView: React.FC<MapViewProps> = ({
         filter: ['!', ['has', 'point_count']],
         paint: {
           'circle-color': ['get', 'color'],
-          'circle-radius': 8,
-          'circle-stroke-width': 2.5,
+          'circle-radius': [
+            'interpolate',
+            ['exponential', 1.4],
+            ['zoom'],
+            6, 3,
+            10, 4.5,
+            12, 6,
+            14, 7.5,
+            16, 10,
+            18, 13.5,
+          ],
+          'circle-stroke-width': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            6, 1,
+            12, 1.8,
+            16, 2.5,
+          ],
           'circle-stroke-color': '#ffffff',
+        },
+      });
+
+      // Etykiety kodów punktów na wysokim zbliżeniu (zoom >= 14.5)
+      map.addLayer({
+        id: 'unclustered-point-label',
+        type: 'symbol',
+        source: 'parcel-points',
+        filter: ['!', ['has', 'point_count']],
+        minzoom: 14.5,
+        layout: {
+          'text-field': '{code}',
+          'text-font': ['Noto Sans Bold'],
+          'text-size': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            14.5, 9,
+            16, 11,
+            18, 12,
+          ],
+          'text-offset': [0, 1.2],
+          'text-anchor': 'top',
+          'text-optional': true,
+        },
+        paint: {
+          'text-color': '#09090b',
+          'text-halo-color': '#ffffff',
+          'text-halo-width': 2.5,
+          'text-halo-blur': 0.5,
         },
       });
 
@@ -233,9 +309,20 @@ export const MapView: React.FC<MapViewProps> = ({
         }
       });
 
+      map.on('click', 'unclustered-point-label', (e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
+        if (!e.features || e.features.length === 0) return;
+        const pointId = e.features[0].properties?.id;
+        const target = pointsMap.get(pointId);
+        if (target) {
+          onSelectPoint(target);
+        }
+      });
+
       // Kliknięcie w puste tło mapy zamyka kartę punktu
       map.on('click', (e) => {
-        const features = map.queryRenderedFeatures(e.point, { layers: ['clusters', 'unclustered-point'] });
+        const features = map.queryRenderedFeatures(e.point, {
+          layers: ['clusters', 'unclustered-point', 'unclustered-point-label'],
+        });
         if (features.length === 0) {
           onSelectPoint(null);
         }
@@ -245,6 +332,8 @@ export const MapView: React.FC<MapViewProps> = ({
       map.on('mouseleave', 'clusters', () => (map.getCanvas().style.cursor = ''));
       map.on('mouseenter', 'unclustered-point', () => (map.getCanvas().style.cursor = 'pointer'));
       map.on('mouseleave', 'unclustered-point', () => (map.getCanvas().style.cursor = ''));
+      map.on('mouseenter', 'unclustered-point-label', () => (map.getCanvas().style.cursor = 'pointer'));
+      map.on('mouseleave', 'unclustered-point-label', () => (map.getCanvas().style.cursor = ''));
     }
   }, [points, mapLoaded, onSelectPoint, leftPadding, bottomPadding]);
 
