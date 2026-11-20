@@ -188,42 +188,48 @@ export const App: React.FC = () => {
 
   return (
     <div className="relative w-full h-[100dvh] overflow-hidden flex flex-col bg-zinc-50 text-zinc-900 font-sans">
-      {/* Pływający górny pasek nawigacji i wyszukiwania dla urządzeń mobilnych */}
-      <header className="md:hidden absolute top-0 left-0 right-0 z-30 p-3 space-y-2 pointer-events-none safe-top">
-        <div className="flex items-center gap-2 pointer-events-auto">
-          <div className="flex-1">
-            <SearchBar
-              onSelectCoordinates={handleSelectCoordinates}
-              onLocateUser={handleLocateUser}
-              isLocating={isLocating}
-              points={allPoints}
-              onSelectPoint={handleSelectPoint}
+      {/* Pływająca wyspa nawigacji i filtrów dla urządzeń mobilnych (Apple Maps / Google Maps) */}
+      <header className="md:hidden absolute top-0 left-0 right-0 z-30 p-2.5 pointer-events-none safe-top">
+        <div className="pointer-events-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-md border border-zinc-200/90 p-2 space-y-1.5">
+          {/* Rząd 1: Wyszukiwarka + Przycisk Info */}
+          <div className="flex items-center gap-1.5">
+            <div className="flex-1">
+              <SearchBar
+                onSelectCoordinates={handleSelectCoordinates}
+                onLocateUser={handleLocateUser}
+                isLocating={isLocating}
+                points={allPoints}
+                onSelectPoint={handleSelectPoint}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setInfoModalOpen(true)}
+              aria-label="Informacje o bazie danych"
+              className="p-2 bg-zinc-100 hover:bg-zinc-200/80 text-zinc-700 rounded-xl transition-colors touch-target flex items-center justify-center shrink-0 border border-zinc-200/70"
+            >
+              <Info className="w-4 h-4 text-zinc-600" />
+            </button>
+          </div>
+
+          {/* Rząd 2: Płynny, jednowierszowy pasek przewoźników i filtrów z czystym tłem */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            <CarrierFilterChips
+              selectedCarriers={selectedCarriers}
+              onToggleCarrier={handleToggleCarrier}
+              onToggleAll={handleToggleAllCarriers}
+              carrierCounts={manifest?.carrierCounts}
+              compact
+            />
+            <div className="w-px h-5 bg-zinc-200 shrink-0 mx-0.5" />
+            <FeatureFilterChips
+              filters={featureFilters}
+              onChange={setFeatureFilters}
+              onReset={handleResetFilters}
+              hasActiveFilters={hasActiveFilters}
+              compact
             />
           </div>
-          <button
-            type="button"
-            onClick={() => setInfoModalOpen(true)}
-            aria-label="Informacje o bazie danych"
-            className="p-2.5 bg-white text-zinc-700 rounded-xl shadow-xs border border-zinc-200/90 hover:bg-zinc-50 transition-colors touch-target flex items-center justify-center shrink-0"
-          >
-            <Info className="w-4 h-4 text-zinc-600" />
-          </button>
-        </div>
-
-        {/* Jednowierszowe pigułki przewoźników i filtrów - poziome przewijanie bez ściskania */}
-        <div className="pointer-events-auto space-y-1">
-          <CarrierFilterChips
-            selectedCarriers={selectedCarriers}
-            onToggleCarrier={handleToggleCarrier}
-            onToggleAll={handleToggleAllCarriers}
-            carrierCounts={manifest?.carrierCounts}
-          />
-          <FeatureFilterChips
-            filters={featureFilters}
-            onChange={setFeatureFilters}
-            onReset={handleResetFilters}
-            hasActiveFilters={hasActiveFilters}
-          />
         </div>
       </header>
 

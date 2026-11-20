@@ -6,6 +6,7 @@ interface CarrierFilterChipsProps {
   onToggleCarrier: (carrier: CarrierId) => void;
   onToggleAll?: () => void;
   carrierCounts?: Record<CarrierId, number>;
+  compact?: boolean;
 }
 
 export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
@@ -13,35 +14,44 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
   onToggleCarrier,
   onToggleAll,
   carrierCounts = { inpost: 0, dpd: 0, dhl: 0, gls: 0, poczta: 0 },
+  compact = false,
 }) => {
   const carriers: CarrierId[] = ['inpost', 'dpd', 'dhl', 'gls', 'poczta'];
   const allSelected = selectedCarriers.length === carriers.length;
 
   return (
-    <div className="space-y-1.5">
-      {/* Nagłówek sekcji */}
-      <div className="flex items-center justify-between px-0.5">
-        <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
-          Przewoźnicy ({selectedCarriers.length}/5)
-        </span>
-        {onToggleAll && (
-          <button
-            type="button"
-            onClick={onToggleAll}
-            className="text-[11px] font-semibold text-zinc-600 hover:text-zinc-950 transition-colors"
-          >
-            {allSelected ? 'Tylko InPost' : 'Wszyscy (5)'}
-          </button>
-        )}
-      </div>
+    <div className={compact ? 'flex items-center gap-1.5 shrink-0' : 'space-y-1.5'}>
+      {/* Nagłówek sekcji — tylko na desktopie, gdy compact = false */}
+      {!compact && (
+        <div className="flex items-center justify-between px-0.5">
+          <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+            Przewoźnicy ({selectedCarriers.length}/5)
+          </span>
+          {onToggleAll && (
+            <button
+              type="button"
+              onClick={onToggleAll}
+              className="text-[11px] font-semibold text-zinc-600 hover:text-zinc-950 transition-colors"
+            >
+              {allSelected ? 'Tylko InPost' : 'Wszyscy (5)'}
+            </button>
+          )}
+        </div>
+      )}
 
-      {/* Siatka 6-kolumnowa na desktopie (3+2), płynny scroll na mobile */}
-      <div className="flex md:grid md:grid-cols-6 gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+      {/* Siatka 6-kolumnowa na desktopie lub zwięzły flex na mobile */}
+      <div
+        className={
+          compact
+            ? 'flex items-center gap-1.5 shrink-0'
+            : 'flex md:grid md:grid-cols-6 gap-1.5 overflow-x-auto no-scrollbar py-0.5'
+        }
+      >
         {carriers.map((carrier, index) => {
           const conf = CARRIER_CONFIG[carrier];
           const isSelected = selectedCarriers.includes(carrier);
           const count = carrierCounts[carrier] ?? 0;
-          const gridSpan = index < 3 ? 'md:col-span-2' : 'md:col-span-3';
+          const gridSpan = !compact ? (index < 3 ? 'md:col-span-2' : 'md:col-span-3') : '';
 
           return (
             <button
@@ -49,7 +59,7 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
               type="button"
               onClick={() => onToggleCarrier(carrier)}
               aria-pressed={isSelected}
-              className={`shrink-0 whitespace-nowrap flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all border shadow-2xs touch-target ${gridSpan} ${
+              className={`shrink-0 whitespace-nowrap flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all border shadow-2xs touch-target ${gridSpan} ${
                 isSelected
                   ? 'bg-white border-zinc-300 text-zinc-900 ring-1 ring-zinc-200/80 shadow-xs'
                   : 'bg-zinc-50/80 border-zinc-200/70 text-zinc-400 hover:bg-zinc-100/70 hover:text-zinc-600 opacity-50'

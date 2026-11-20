@@ -222,23 +222,27 @@ export const MapView: React.FC<MapViewProps> = ({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !mapLoaded) return;
 
-    if (userLocation) {
+    if (
+      userLocation &&
+      userLocation.lat >= 48 &&
+      userLocation.lat <= 56 &&
+      userLocation.lng >= 13 &&
+      userLocation.lng <= 26
+    ) {
       if (!userMarkerRef.current) {
         const el = document.createElement('div');
         el.className = 'w-4 h-4 bg-blue-600 rounded-full border-2 border-white shadow-md animate-gps-pulse';
-        userMarkerRef.current = new maplibregl.Marker({ element: el })
-          .setLngLat([userLocation.lng, userLocation.lat])
-          .addTo(map);
-      } else {
-        userMarkerRef.current.setLngLat([userLocation.lng, userLocation.lat]);
+        userMarkerRef.current = new maplibregl.Marker({ element: el });
       }
+      userMarkerRef.current.setLngLat([userLocation.lng, userLocation.lat]);
+      userMarkerRef.current.addTo(map);
     } else if (userMarkerRef.current) {
       userMarkerRef.current.remove();
       userMarkerRef.current = null;
     }
-  }, [userLocation]);
+  }, [userLocation, mapLoaded]);
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#e5e7eb]">

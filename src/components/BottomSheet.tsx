@@ -21,8 +21,8 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   const sheetRef = useRef<HTMLDivElement>(null);
 
   const heightStyles: Record<SheetState, string> = {
-    collapsed: 'h-[72px]',
-    half: 'h-[48dvh]',
+    collapsed: 'h-[68px]',
+    half: 'h-[50dvh]',
     full: 'h-[88dvh]',
   };
 
@@ -67,7 +67,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   return (
     <div
       ref={sheetRef}
-      className={`fixed bottom-0 left-0 right-0 z-40 bg-white rounded-t-3xl shadow-2xl border-t border-slate-200 transition-all duration-300 ease-out flex flex-col md:hidden safe-bottom ${heightStyles[state]}`}
+      className={`fixed bottom-0 left-0 right-0 z-40 bg-white rounded-t-2xl shadow-xl border-t border-zinc-200/90 transition-all duration-300 ease-out flex flex-col md:hidden safe-bottom ${heightStyles[state]}`}
     >
       <div
         onTouchStart={handleTouchStart}
@@ -77,12 +77,12 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
         role="button"
         tabIndex={0}
         aria-label="Zmień wysokość panelu punktów"
-        className="w-full flex flex-col items-center pt-2 pb-1 cursor-pointer select-none shrink-0 touch-target"
+        className="w-full flex flex-col items-center pt-2 pb-1.5 cursor-pointer select-none shrink-0 touch-target"
       >
-        <div className="w-12 h-1.5 rounded-full bg-slate-300 mb-1.5" />
-        <div className="w-full px-4 flex items-center justify-between text-xs text-slate-600 font-medium">
+        <div className="w-9 h-1 rounded-full bg-zinc-300 mb-1.5" />
+        <div className="w-full px-4 flex items-center justify-between text-xs text-zinc-700 font-medium">
           <div className="flex-1 truncate">{headerContent}</div>
-          <div className="text-slate-400 p-1 flex items-center">
+          <div className="text-zinc-400 p-1 flex items-center">
             {state === 'collapsed' ? (
               <ChevronUp className="w-4 h-4" />
             ) : state === 'full' ? (

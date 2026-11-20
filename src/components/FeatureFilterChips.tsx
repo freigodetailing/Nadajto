@@ -26,6 +26,7 @@ interface FeatureFilterChipsProps {
   onChange: (filters: FilterState) => void;
   onReset: () => void;
   hasActiveFilters: boolean;
+  compact?: boolean;
 }
 
 export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
@@ -33,6 +34,7 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
   onChange,
   onReset,
   hasActiveFilters,
+  compact = false,
 }) => {
   const toggle = (key: keyof FilterState) => {
     onChange({
@@ -84,6 +86,49 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
       icon: Heart,
     },
   ];
+
+  if (compact) {
+    return (
+      <div className="flex items-center gap-1.5 shrink-0">
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={onReset}
+            className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors touch-target"
+            title="Wyczyść wszystkie filtry"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Wyczyść</span>
+          </button>
+        )}
+
+        {chips.map(({ key, label, icon: Icon, highlight }) => {
+          const isActive = filters[key];
+
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => toggle(key)}
+              aria-pressed={isActive}
+              className={`shrink-0 whitespace-nowrap flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all border shadow-2xs touch-target ${
+                isActive
+                  ? highlight
+                    ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs font-semibold'
+                    : 'bg-zinc-900 text-white border-zinc-950 shadow-xs font-semibold'
+                  : highlight
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200/80 hover:bg-emerald-100 font-semibold'
+                  : 'bg-white text-zinc-700 border-zinc-200/80 hover:border-zinc-300 hover:bg-zinc-50'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-1">

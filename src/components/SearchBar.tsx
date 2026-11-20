@@ -119,9 +119,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           onFocus={() => {
             if (suggestions.length > 0 || matchingPoints.length > 0) setIsOpen(true);
           }}
-          placeholder="Wpisz miasto, adres lub kod punktu..."
+          placeholder="Wpisz adres, miasto lub kod..."
           aria-label="Wyszukaj punkt, adres lub miasto w Polsce"
-          className="w-full py-2.5 pl-2.5 pr-20 text-sm bg-transparent outline-none text-zinc-900 placeholder:text-zinc-400 font-normal"
+          className="w-full py-2.5 pl-2.5 pr-12 sm:pr-20 text-sm bg-transparent outline-none text-zinc-900 placeholder:text-zinc-400 font-normal"
         />
 
         <div className="absolute right-1.5 flex items-center gap-1">

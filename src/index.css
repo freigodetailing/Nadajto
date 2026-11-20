@@ -57,3 +57,12 @@ html, body, #root {
   min-width: 44px;
   min-height: 44px;
 }
+
+/* Pozycjonowanie kontrolek MapLibre na mobile powyżej dolnego arkusza */
+@media (max-width: 767px) {
+  .maplibregl-ctrl-bottom-right {
+    bottom: 78px !important;
+    right: 12px !important;
+  }
+}
+
