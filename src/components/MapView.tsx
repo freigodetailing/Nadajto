@@ -38,6 +38,7 @@ export const MapView: React.FC<MapViewProps> = ({
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const selectedMarkerRef = useRef<maplibregl.Marker | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
 
   useEffect(() => {
@@ -205,20 +206,33 @@ export const MapView: React.FC<MapViewProps> = ({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !selectedPoint) return;
+    if (!map || !mapLoaded) return;
 
-    map.flyTo({
-      center: [selectedPoint.lng, selectedPoint.lat],
-      zoom: 16,
-      padding: {
-        left: leftPadding,
-        bottom: bottomPadding,
-        top: 30,
-        right: 30,
-      },
-      duration: 1000,
-    });
-  }, [selectedPoint, leftPadding, bottomPadding]);
+    if (selectedPoint) {
+      if (!selectedMarkerRef.current) {
+        const el = document.createElement('div');
+        el.className = 'w-7 h-7 rounded-full border-2 border-zinc-950 bg-amber-400/20 shadow-md pointer-events-none animate-pulse';
+        selectedMarkerRef.current = new maplibregl.Marker({ element: el });
+      }
+      selectedMarkerRef.current.setLngLat([selectedPoint.lng, selectedPoint.lat]);
+      selectedMarkerRef.current.addTo(map);
+
+      map.flyTo({
+        center: [selectedPoint.lng, selectedPoint.lat],
+        zoom: Math.max(map.getZoom(), 15),
+        padding: {
+          left: leftPadding,
+          bottom: bottomPadding,
+          top: 30,
+          right: 30,
+        },
+        duration: 900,
+      });
+    } else if (selectedMarkerRef.current) {
+      selectedMarkerRef.current.remove();
+      selectedMarkerRef.current = null;
+    }
+  }, [selectedPoint, mapLoaded, leftPadding, bottomPadding]);
 
   useEffect(() => {
     const map = mapRef.current;

@@ -48,6 +48,16 @@ export const PointCard: React.FC<PointCardProps> = ({
     setActivePoint(initialPoint);
   }, [initialPoint]);
 
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && onClose) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   const carrier = CARRIER_CONFIG[activePoint.carrier];
   const allPointsAtLocation = stackedPoints.length > 0 ? stackedPoints : [activePoint];
   const hasMultipleCarriers = allPointsAtLocation.length > 1;

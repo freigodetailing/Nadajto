@@ -67,6 +67,18 @@ export const App: React.FC = () => {
     });
   }, []);
 
+  // Globalna obsługa klawisza Escape do zamykania szczegółów lub okien
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (selectedPoint) setSelectedPoint(null);
+        if (infoModalOpen) setInfoModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedPoint, infoModalOpen]);
+
   // Obsługa przycisku GPS: Moja lokalizacja
   const handleLocateUser = async () => {
     setIsLocating(true);
