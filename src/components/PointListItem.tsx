@@ -1,7 +1,7 @@
-import React from 'react';
-import { MapPin, ChevronRight, Footprints, Navigation, CheckCircle2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { MapPin, ChevronRight, Footprints, CheckCircle2, Copy, Check } from 'lucide-react';
 import { ParcelPoint } from '../types/parcel';
-import { formatPointAddress, getGoogleMapsNavigationUrl } from '../services/clipboard';
+import { formatPointAddress, copyToClipboard } from '../services/clipboard';
 import { formatDistance } from '../services/geolocation';
 import { CarrierBadge } from './CarrierBadge';
 
@@ -19,8 +19,10 @@ export const PointListItem: React.FC<PointListItemProps> = ({
   isSelected,
   distanceKm,
   onSelect,
+  onNotify,
   showRouteButton = true,
 }) => {
+  const [copied, setCopied] = useState(false);
   return (
     <div
       role="button"
@@ -78,19 +80,42 @@ export const PointListItem: React.FC<PointListItemProps> = ({
         </div>
       </div>
 
-      {/* Dolny przycisk akcji na telefonie: Pokaż trasę (zgodny z makietą) */}
+      {/* Dolny przycisk akcji: Kopiuj kod punktu */}
       {showRouteButton && (
-        <div className="pt-2 border-t border-zinc-100 flex items-center justify-end">
-          <a
-            href={getGoogleMapsNavigationUrl(point.lat, point.lng)}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-xs shadow-xs shadow-blue-600/20 transition-all cursor-pointer"
+        <div className="pt-2 border-t border-zinc-100 flex items-center justify-between">
+          <span className="text-[11px] font-mono font-bold text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-md">
+            {point.code || 'Punkt paczkowy'}
+          </span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              const codeToCopy = point.code || formatPointAddress(point);
+              if (copyToClipboard(codeToCopy)) {
+                setCopied(true);
+                onNotify(`Skopiowano kod ${point.code || point.name}`);
+                setTimeout(() => setCopied(false), 2000);
+              }
+            }}
+            aria-label={`Skopiuj kod punktu ${point.code || point.name}`}
+            className={`flex items-center gap-1.5 py-1.5 px-3 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+              copied
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-xs shadow-blue-600/20'
+            }`}
           >
-            <Navigation className="w-3.5 h-3.5 fill-white" />
-            <span>Pokaż trasę</span>
-          </a>
+            {copied ? (
+              <>
+                <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>Skopiowano!</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5" />
+                <span>Skopiuj kod</span>
+              </>
+            )}
+          </button>
         </div>
       )}
     </div>

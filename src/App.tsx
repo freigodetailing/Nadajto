@@ -599,6 +599,7 @@ export const App: React.FC = () => {
             }
             isFavorite={selectedPoint ? favoriteIds.includes(selectedPoint.id) : false}
             onToggleFavorite={handleToggleFavoritePointId}
+            onNotify={(msg) => setToastMessage(msg)}
           />
 
           {/* Pływający przycisk GPS na telefonie */}

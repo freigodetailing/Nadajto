@@ -6,15 +6,16 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Protocol } from 'pmtiles';
 import {
   MapPin,
-  Navigation,
   Heart,
   X,
   Info,
   Map as MapIcon,
   Globe,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { ParcelPoint, CarrierId, CARRIER_CONFIG } from '../types/parcel';
-import { formatPointAddress, getGoogleMapsNavigationUrl } from '../services/clipboard';
+import { formatPointAddress, copyToClipboard } from '../services/clipboard';
 import { formatDistance } from '../services/geolocation';
 import { CarrierBadge } from './CarrierBadge';
 
@@ -46,6 +47,7 @@ interface MapViewProps {
   bottomPadding?: number;
   isFavorite?: boolean;
   onToggleFavorite?: (pointId: string) => void;
+  onNotify?: (msg: string) => void;
 }
 
 function generatePinSvg(carrier: CarrierId, isSelected = false): string {
@@ -215,6 +217,7 @@ export const MapView: React.FC<MapViewProps> = ({
   bottomPadding = 0,
   isFavorite = false,
   onToggleFavorite,
+  onNotify,
 }) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -222,6 +225,7 @@ export const MapView: React.FC<MapViewProps> = ({
   const selectedHaloMarkerRef = useRef<maplibregl.Marker | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [isSatellite, setIsSatellite] = useState(false);
+  const [copiedPointId, setCopiedPointId] = useState<string | null>(null);
 
   // Inicjalizacja mapy MapLibre GL JS v6
   useEffect(() => {
@@ -880,15 +884,37 @@ export const MapView: React.FC<MapViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2 mt-3.5 pt-3 border-t border-zinc-100">
-            <a
-              href={getGoogleMapsNavigationUrl(selectedPoint.lat, selectedPoint.lng)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-600/25 transition-all"
+            <button
+              type="button"
+              onClick={() => {
+                const codeToCopy = selectedPoint.code || formatPointAddress(selectedPoint);
+                if (copyToClipboard(codeToCopy)) {
+                  setCopiedPointId(selectedPoint.id);
+                  if (onNotify) {
+                    onNotify(`Skopiowano kod ${CARRIER_CONFIG[selectedPoint.carrier].shortName}: ${codeToCopy}`);
+                  }
+                  setTimeout(() => setCopiedPointId(null), 2000);
+                }
+              }}
+              aria-label={`Skopiuj kod punktu ${selectedPoint.code || selectedPoint.name}`}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl font-bold text-xs shadow-md transition-all cursor-pointer ${
+                copiedPointId === selectedPoint.id
+                  ? 'bg-emerald-600 text-white shadow-emerald-600/25'
+                  : 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-blue-600/25'
+              }`}
             >
-              <Navigation className="w-3.5 h-3.5 fill-white" />
-              <span>Wyznacz trasę</span>
-            </a>
+              {copiedPointId === selectedPoint.id ? (
+                <>
+                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span>Skopiowano kod!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Skopiuj kod{selectedPoint.code ? `: ${selectedPoint.code}` : ' punktu'}</span>
+                </>
+              )}
+            </button>
 
             {onToggleFavorite && (
               <button

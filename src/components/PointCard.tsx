@@ -4,7 +4,6 @@ import {
   Heart,
   MapPin,
   Clock,
-  Navigation,
   Copy,
   Check,
   Share2,
@@ -14,7 +13,6 @@ import {
   Footprints,
   Layers,
   X,
-  Car,
   Star,
   Info,
   CheckCircle2,
@@ -23,7 +21,6 @@ import { ParcelPoint, CARRIER_CONFIG } from '../types/parcel';
 import {
   formatPointAddress,
   copyToClipboard,
-  getGoogleMapsNavigationUrl,
   toggleFavoritePoint,
 } from '../services/clipboard';
 import { formatDistance } from '../services/geolocation';
@@ -221,17 +218,21 @@ export const PointCard: React.FC<PointCardProps> = ({
         )}
       </div>
 
-      {/* 4. Trzy główne przyciski akcji na telefonie (Trasa, Ulubione, Więcej info) */}
+      {/* 4. Trzy główne przyciski akcji na telefonie (Kopiuj kod, Ulubione, Więcej info) */}
       <div className="grid grid-cols-3 gap-2">
-        <a
-          href={getGoogleMapsNavigationUrl(activePoint.lat, activePoint.lng)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-2xl bg-zinc-100 hover:bg-zinc-200 active:bg-zinc-300 text-zinc-800 font-bold text-xs transition-all cursor-pointer touch-target border border-zinc-200/70"
+        <button
+          type="button"
+          onClick={handleCopyCode}
+          aria-label="Kopiuj kod punktu"
+          className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-2xl font-bold text-xs transition-all cursor-pointer touch-target border ${
+            copiedCode
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+              : 'bg-zinc-100 hover:bg-zinc-200 active:bg-zinc-300 text-zinc-800 border-zinc-200/70'
+          }`}
         >
-          <Car className="w-4 h-4 text-blue-600" />
-          <span>Trasa</span>
-        </a>
+          {copiedCode ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-blue-600" />}
+          <span>{copiedCode ? 'Skopiowano!' : 'Skopiuj kod'}</span>
+        </button>
 
         <button
           type="button"
@@ -298,31 +299,29 @@ export const PointCard: React.FC<PointCardProps> = ({
             </p>
           </div>
 
-          {/* Przyciski: Wyznacz trasę + Kopiuj kod + Udostępnij */}
+          {/* Główny przycisk akcji: Kopiuj kod punktu + Udostępnij */}
           <div className="flex items-center gap-2 pt-1">
-            <a
-              href={getGoogleMapsNavigationUrl(activePoint.lat, activePoint.lng)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-xs shadow-md shadow-blue-600/25 transition-all cursor-pointer touch-target"
-            >
-              <Navigation className="w-4 h-4 fill-white" />
-              <span>Wyznacz trasę</span>
-            </a>
-
             <button
               type="button"
               onClick={handleCopyCode}
               aria-label="Kopiuj kod punktu"
-              title="Kopiuj kod punktu"
-              className="px-3 py-2.5 rounded-2xl border border-zinc-200/90 bg-white hover:bg-zinc-50 text-zinc-700 transition-colors cursor-pointer touch-target flex items-center gap-1.5 shrink-0"
+              className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-2xl font-bold text-xs shadow-md transition-all cursor-pointer touch-target ${
+                copiedCode
+                  ? 'bg-emerald-600 text-white shadow-emerald-600/25'
+                  : 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-blue-600/25'
+              }`}
             >
               {copiedCode ? (
-                <Check className="w-4 h-4 text-emerald-600" />
+                <>
+                  <Check className="w-4 h-4 stroke-[2.5]" />
+                  <span>Skopiowano kod punktu!</span>
+                </>
               ) : (
-                <Copy className="w-4 h-4" />
+                <>
+                  <Copy className="w-4 h-4" />
+                  <span>Kopiuj kod punktu{activePoint.code ? `: ${activePoint.code}` : ''}</span>
+                </>
               )}
-              <span className="text-xs font-bold">Kopiuj kod punktu</span>
             </button>
 
             <button
@@ -330,7 +329,7 @@ export const PointCard: React.FC<PointCardProps> = ({
               onClick={handleShare}
               aria-label="Udostępnij punkt"
               title="Udostępnij punkt"
-              className="p-2.5 rounded-2xl border border-zinc-200/90 bg-white hover:bg-zinc-50 text-zinc-700 transition-colors cursor-pointer touch-target"
+              className="p-3 rounded-2xl border border-zinc-200/90 bg-white hover:bg-zinc-50 text-zinc-700 transition-colors cursor-pointer touch-target shrink-0"
             >
               <Share2 className="w-4 h-4" />
             </button>
