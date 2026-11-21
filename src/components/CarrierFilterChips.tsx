@@ -80,7 +80,7 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
               aria-label={conf.name}
               title={`${conf.name} — ${isSelected ? 'Włączony' : 'Wyłączony'}`}
               className={`relative flex items-center justify-center transition-all cursor-pointer shrink-0 rounded-xl ${
-                compact ? 'h-10' : 'p-1'
+                compact ? 'h-10 w-25' : 'w-full h-11'
               } ${
                 isSelected
                   ? 'opacity-100 scale-100 shadow-xs'
@@ -89,8 +89,8 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
             >
               <CarrierBadge
                 carrier={carrier}
-                size={compact ? 'pill' : 'lg'}
-                className={compact ? 'h-10 px-3 rounded-xl' : 'w-full h-11'}
+                size="pill"
+                className="w-full h-full"
               />
 
               {/* Dyskretny znacznik zaznaczenia w rogu (niebieskie kółko z białym ptaszkiem) */}

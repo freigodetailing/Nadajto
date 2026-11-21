@@ -953,7 +953,7 @@ export const MapView: React.FC<MapViewProps> = ({
           <span>DPD</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-full bg-[#001A9C]" />
+          <span className="w-3 h-3 rounded-full bg-[#002B7F]" />
           <span>GLS</span>
         </div>
         <div className="flex items-center gap-1.5">
