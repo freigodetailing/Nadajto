@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check, Truck } from 'lucide-react';
 import { CarrierId, CARRIER_CONFIG } from '../types/parcel';
 import { CarrierBadge } from './CarrierBadge';
 
@@ -26,7 +26,7 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
       {!compact && (
         <div className="flex items-center justify-between px-0.5">
           <div className="flex items-center gap-1.5 font-bold text-xs text-zinc-900">
-            <span>🚚</span>
+            <Truck className="w-4 h-4 text-zinc-600 stroke-[1.75]" />
             <span>Przewoźnicy</span>
           </div>
           {onToggleAll && (

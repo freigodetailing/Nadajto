@@ -6,6 +6,7 @@ import {
   CreditCard,
   Heart,
   RotateCcw,
+  Tag,
 } from 'lucide-react';
 
 export interface FilterState {
@@ -63,7 +64,7 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
       {!compact && (
         <div className="flex items-center justify-between px-0.5">
           <div className="flex items-center gap-1.5 font-bold text-xs text-zinc-900">
-            <span>🏷️</span>
+            <Tag className="w-3.5 h-3.5 text-zinc-500" strokeWidth={1.75} />
             <span>Rodzaj punktu</span>
           </div>
           {hasActiveFilters && (

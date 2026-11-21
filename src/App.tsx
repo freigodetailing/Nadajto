@@ -14,7 +14,7 @@ import {
 import { MapView } from './components/MapView';
 import { SearchBar } from './components/SearchBar';
 import { CarrierFilterChips } from './components/CarrierFilterChips';
-import { FeatureFilterChips, FilterState } from './components/FeatureFilterChips';
+import { FilterState } from './components/FeatureFilterChips';
 import { PointCard } from './components/PointCard';
 import { PointListItem } from './components/PointListItem';
 import { BottomSheet, SheetState } from './components/BottomSheet';
@@ -249,13 +249,6 @@ export const App: React.FC = () => {
     setToastMessage('Zresetowano wszystkie filtry');
   };
 
-  const hasActiveFilters = useMemo(() => {
-    return (
-      selectedCarriers.length < 6 ||
-      Object.values(featureFilters).some(Boolean)
-    );
-  }, [selectedCarriers, featureFilters]);
-
   // Filtrowanie punktów
   const filteredPoints = useMemo(() => {
     return allPoints.filter((point) => {
@@ -345,7 +338,7 @@ export const App: React.FC = () => {
       setFeatureFilters((prev) => ({ ...prev, onlyFavorites: true }));
       setBottomSheetState('half');
       if (favoriteIds.length === 0) {
-        setToastMessage('Brak ulubionych punktów. Kliknij serduszko ♡ przy wybranym punkcie!');
+        setToastMessage('Brak ulubionych punktów. Zaznacz serce przy wybranym punkcie');
       } else {
         setToastMessage(`Wyświetlono ${favoriteIds.length} ulubionych punktów`);
       }
@@ -366,7 +359,7 @@ export const App: React.FC = () => {
 
         {/* Prawa strona: Selektor miejscowości (widoczny na telefonie i komputerze) + Ustawienia */}
         <div className="flex items-center gap-2">
-          {/* Przycisk wyboru miejscowości z wysuwanym menu (zgodny z makietą [📍 Gdańsk ⌵]) */}
+          {/* Przycisk wyboru miejscowości z wysuwanym menu */}
           <div ref={cityDropdownRef} className="relative">
             <button
               type="button"
@@ -476,15 +469,6 @@ export const App: React.FC = () => {
                   onToggleAll={handleToggleAllCarriers}
                   carrierCounts={manifest?.carrierCounts}
                 />
-
-                {/* Rodzaj punktu i dodatkowe opcje */}
-                <FeatureFilterChips
-                  filters={featureFilters}
-                  onChange={setFeatureFilters}
-                  onReset={handleResetFilters}
-                  hasActiveFilters={hasActiveFilters}
-                  favoriteCount={favoriteIds.length}
-                />
               </div>
 
               {/* Pasek statusu wyników wyszukiwania */}
@@ -538,7 +522,7 @@ export const App: React.FC = () => {
         <main className="flex-1 w-full h-full relative">
           {/* Pływające wyszukiwanie i filtry u góry na telefonie (bez zbędnego logo, zintegrowane z selektorem miasta) */}
           <div className="md:hidden absolute top-2.5 left-2.5 right-2.5 z-20 space-y-2 pointer-events-none">
-            {/* Wiersz 1: Wyszukiwarka + Selektor Miasta [📍 Katowice ⌵] obok siebie */}
+            {/* Wiersz 1: Wyszukiwarka + Selektor Miasta obok siebie */}
             <div className="pointer-events-auto flex items-center gap-2">
               <div className="flex-1 min-w-0 shadow-md rounded-2xl">
                 <SearchBar
@@ -594,18 +578,6 @@ export const App: React.FC = () => {
                 selectedCarriers={selectedCarriers}
                 onToggleCarrier={handleToggleCarrier}
                 onToggleAll={handleToggleAllCarriers}
-                compact
-              />
-            </div>
-
-            {/* Drugi rząd filtrów: Rodzaj punktu (Paczkomaty, Odbiór, Nadanie) */}
-            <div className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-              <FeatureFilterChips
-                filters={featureFilters}
-                onChange={setFeatureFilters}
-                onReset={handleResetFilters}
-                hasActiveFilters={hasActiveFilters}
-                favoriteCount={favoriteIds.length}
                 compact
               />
             </div>

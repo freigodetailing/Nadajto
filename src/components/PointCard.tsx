@@ -221,7 +221,7 @@ export const PointCard: React.FC<PointCardProps> = ({
         )}
       </div>
 
-      {/* 4. Trzy główne przyciski akcji na telefonie (zgodne z Makietą 2): [🚗 Trasa] [⭐ Ulubione] [ℹ️ Więcej info] */}
+      {/* 4. Trzy główne przyciski akcji na telefonie (Trasa, Ulubione, Więcej info) */}
       <div className="grid grid-cols-3 gap-2">
         <a
           href={getGoogleMapsNavigationUrl(activePoint.lat, activePoint.lng)}
