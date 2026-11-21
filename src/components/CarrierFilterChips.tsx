@@ -21,7 +21,7 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
   const allSelected = selectedCarriers.length === carriers.length;
 
   return (
-    <div className={compact ? 'flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 w-full' : 'space-y-2'}>
+    <div className={compact ? 'flex items-center gap-2 overflow-x-auto no-scrollbar py-1 w-full' : 'space-y-2'}>
       {/* Nagłówek sekcji z przyciskiem szybkiego zaznaczania wszystkich (Desktop) */}
       {!compact && (
         <div className="flex items-center justify-between px-0.5">
@@ -45,7 +45,7 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
       <div
         className={
           compact
-            ? 'flex items-center gap-1.5 shrink-0'
+            ? 'flex items-center gap-2 shrink-0'
             : 'grid grid-cols-3 sm:grid-cols-6 md:grid-cols-3 lg:grid-cols-6 gap-2'
         }
       >
@@ -56,7 +56,7 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
             onClick={onToggleAll}
             aria-pressed={allSelected}
             aria-label="Wszyscy przewoźnicy"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold transition-all shrink-0 cursor-pointer shadow-xs border ${
+            className={`flex items-center gap-1.5 h-10 px-3.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer shadow-xs border ${
               allSelected
                 ? 'bg-blue-600 text-white border-blue-600 shadow-blue-600/25'
                 : 'bg-white text-zinc-700 border-zinc-200/90 hover:bg-zinc-50'
@@ -79,24 +79,24 @@ export const CarrierFilterChips: React.FC<CarrierFilterChipsProps> = ({
               aria-pressed={isSelected}
               aria-label={conf.name}
               title={`${conf.name} — ${isSelected ? 'Włączony' : 'Wyłączony'}`}
-              className={`relative flex items-center justify-center rounded-2xl transition-all cursor-pointer group shrink-0 ${
-                compact ? 'h-9 px-1' : 'p-1 touch-target'
+              className={`relative flex items-center justify-center transition-all cursor-pointer shrink-0 rounded-xl ${
+                compact ? 'h-10' : 'p-1'
               } ${
                 isSelected
-                  ? 'ring-2 ring-blue-600/90 shadow-sm scale-100'
-                  : 'opacity-40 grayscale-[60%] hover:opacity-75 hover:grayscale-0 scale-95'
+                  ? 'opacity-100 scale-100 shadow-xs'
+                  : 'opacity-40 grayscale-[70%] hover:opacity-75 hover:grayscale-0 scale-95'
               }`}
             >
               <CarrierBadge
                 carrier={carrier}
-                size={compact ? 'md' : 'lg'}
-                className={compact ? 'h-8 px-2.5 min-w-[70px] rounded-xl' : 'w-full h-11'}
+                size={compact ? 'pill' : 'lg'}
+                className={compact ? 'h-10 px-3 rounded-xl' : 'w-full h-11'}
               />
 
-              {/* Znacznik zaznaczenia w rogu (niebieskie kółko z białym ptaszkiem na desktopie) */}
-              {!compact && isSelected && (
-                <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md border-2 border-white ring-1 ring-blue-600/20">
-                  <Check className="w-3 h-3 stroke-[3]" />
+              {/* Dyskretny znacznik zaznaczenia w rogu (niebieskie kółko z białym ptaszkiem) */}
+              {isSelected && (
+                <div className="absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md border-2 border-white ring-1 ring-blue-600/20">
+                  <Check className="w-2.5 h-2.5 stroke-[3]" />
                 </div>
               )}
             </button>

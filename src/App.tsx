@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
-  Package,
   MapPin,
   ChevronDown,
   Info,
@@ -357,19 +356,12 @@ export const App: React.FC = () => {
 
   return (
     <div className="relative w-full h-[100dvh] overflow-hidden flex flex-col bg-zinc-50 text-zinc-900 font-sans">
-      {/* 1. Górny pasek nawigacyjny PaczkoMapa (zgodny z makietą na telefon i komputer) */}
-      <header className="h-14 bg-white border-b border-zinc-200/90 px-3.5 sm:px-4 flex items-center justify-between shrink-0 z-30 shadow-2xs">
-        {/* Lewa strona: 3D Logo + Nazwa + Slogan */}
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-600/30 shrink-0">
-            <Package className="w-5 h-5 text-white" />
-          </div>
-          <span className="text-base font-black tracking-tight text-zinc-950">
-            PaczkoMapa
-          </span>
-          <div className="hidden lg:flex items-center gap-2 pl-3 border-l border-zinc-200 text-xs text-zinc-500 font-medium">
-            <span>Znajdź najbliższy punkt odbioru lub nadania paczki</span>
-          </div>
+      {/* 1. Górny pasek nawigacyjny na komputerze (bez zbędnego logo, z zachowaniem selektora i narzędzi) */}
+      <header className="hidden md:flex h-13 bg-white border-b border-zinc-200/90 px-4 items-center justify-between shrink-0 z-30 shadow-2xs">
+        {/* Lewa strona: Opis bez zbędnego logo */}
+        <div className="flex items-center gap-2 text-xs font-semibold text-zinc-600">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span>Ogólnopolska mapa punktów nadania i odbioru paczek</span>
         </div>
 
         {/* Prawa strona: Selektor miejscowości (widoczny na telefonie i komputerze) + Ustawienia */}
@@ -544,17 +536,56 @@ export const App: React.FC = () => {
 
         {/* 3. Główny widok mapy (zawsze obecny w tle na telefonie) */}
         <main className="flex-1 w-full h-full relative">
-          {/* Pływające wyszukiwanie i filtry u góry na telefonie (zgodne z Makietą 1 & 2) */}
+          {/* Pływające wyszukiwanie i filtry u góry na telefonie (bez zbędnego logo, zintegrowane z selektorem miasta) */}
           <div className="md:hidden absolute top-2.5 left-2.5 right-2.5 z-20 space-y-2 pointer-events-none">
-            {/* Wyszukiwarka */}
-            <div className="pointer-events-auto shadow-md rounded-2xl">
-              <SearchBar
-                onSelectCoordinates={handleSelectCoordinates}
-                onLocateUser={handleLocateUser}
-                isLocating={isLocating}
-                points={allPoints}
-                onSelectPoint={handleSelectPoint}
-              />
+            {/* Wiersz 1: Wyszukiwarka + Selektor Miasta [📍 Katowice ⌵] obok siebie */}
+            <div className="pointer-events-auto flex items-center gap-2">
+              <div className="flex-1 min-w-0 shadow-md rounded-2xl">
+                <SearchBar
+                  onSelectCoordinates={handleSelectCoordinates}
+                  onLocateUser={handleLocateUser}
+                  isLocating={isLocating}
+                  points={allPoints}
+                  onSelectPoint={handleSelectPoint}
+                />
+              </div>
+
+              {/* Kompaktowy selektor miejscowości na telefonie */}
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setCityDropdownOpen(!cityDropdownOpen)}
+                  aria-label={`Wybrana miejscowość: ${currentCityName}`}
+                  aria-expanded={cityDropdownOpen}
+                  className="h-10.5 px-3 rounded-xl bg-white/95 backdrop-blur-md border border-zinc-200/90 shadow-md text-xs font-extrabold text-zinc-800 flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <span className="max-w-[70px] truncate">{currentCityName}</span>
+                  <ChevronDown className="w-3 h-3 text-zinc-400 shrink-0" />
+                </button>
+
+                {/* Menu wyboru polskich miast */}
+                {cityDropdownOpen && (
+                  <div className="absolute right-0 top-full mt-1.5 w-44 bg-white rounded-2xl shadow-xl border border-zinc-200/90 py-1.5 z-50 text-xs animate-in fade-in-50 zoom-in-95 duration-100">
+                    <div className="px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">
+                      Wybierz miasto
+                    </div>
+                    {POPULAR_CITIES.map((city) => (
+                      <button
+                        key={city.name}
+                        type="button"
+                        onClick={() => handleSelectCoordinates(city.lat, city.lng, city.name, city.zoom)}
+                        className="w-full text-left px-3 py-2 hover:bg-blue-50 hover:text-blue-600 font-semibold text-zinc-700 transition-colors flex items-center justify-between cursor-pointer"
+                      >
+                        <span>{city.name}</span>
+                        {currentCityName === city.name && (
+                          <Check className="w-3.5 h-3.5 text-blue-600" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Pozioma lista przewoźników z przyciskiem [✓ Wszyscy] */}
