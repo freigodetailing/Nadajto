@@ -1,0 +1,7 @@
+<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+        <rect width="48" height="48" rx="12" fill="#002B7F"/>
+        <rect x="0.5" y="0.5" width="47" height="47" rx="11.5" stroke="#001F5C"/>
+        <text x="20" y="30" fill="#FFFFFF" font-family="'Inter', system-ui, -apple-system, sans-serif" font-weight="900" font-style="italic" font-size="18" text-anchor="middle" letter-spacing="0.3px">GLS</text>
+        <circle cx="36" cy="28" r="2.4" fill="#FFCB00"/>
+        <path d="M32 17.5C38 20 39 24 37.5 28" stroke="#FFCB00" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      </svg>

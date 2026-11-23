@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="68" height="82" viewBox="0 0 68 82">
+    <defs>
+      <filter id="pdrop_dpd_1" x="-35%" y="-25%" width="170%" height="160%">
+        <feDropShadow dx="0" dy="3.5" stdDeviation="3" flood-color="rgba(0,0,0,0.3)"/>
+      </filter>
+    </defs>
+    <!-- Contact shadow below tip -->
+    <ellipse cx="34" cy="78" rx="8" ry="3" fill="rgba(0,0,0,0.28)"/>
+    <!-- Teardrop Pin Body -->
+    <path d="M 34 76 L 11.5 41.5 A 26 26 0 1 1 56.5 41.5 Z" fill="#FFFFFF" stroke="#007AFF" stroke-width="3.5" stroke-linejoin="round" filter="url(#pdrop_dpd_1)" />
+    <circle cx="34" cy="29" r="28" fill="none" stroke="#007AFF" stroke-width="2" stroke-opacity="0.4"/>
+    
+      <circle cx="34" cy="29" r="22" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1.5"/>
+      <g transform="translate(23, 12) scale(1.1)">
+        <path d="M10 2 L19 6.8 V16.2 L10 21 L1 16.2 V6.8 L10 2 Z" fill="#DC0032" />
+        <path d="M10 2 L19 6.8 L10 11.5 L1 6.8 L10 2 Z" fill="#E82548" />
+        <path d="M10 11.5 V21 L1 16.2 V6.8 L10 11.5 Z" fill="#C50024" />
+        <path d="M10 11.5 V21 L19 16.2 V6.8 L10 11.5 Z" fill="#DC0032" />
+        <path d="M10 4.5 L13.5 6.4 L10 8.2 L6.5 6.4 L10 4.5 Z" fill="#FFFFFF" opacity="0.9" />
+      </g>
+      <text x="34" y="44.5" fill="#18181b" font-family="'Inter', system-ui, -apple-system, sans-serif" font-weight="900" font-size="12" text-anchor="middle" letter-spacing="-0.3px">dpd</text>
+    
+  </svg>

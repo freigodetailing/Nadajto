@@ -25,6 +25,7 @@ export interface ParcelPoint {
   cardPayment: boolean;     // płatność kartą / BLIK
   source: 'official_api' | 'osm';
   updatedAt: string;        // ISO 8601
+  imageUrl?: string;        // URL do rzeczywistego zdjęcia punktu
 }
 
 export const ParcelPointSchema = z.object({
@@ -48,6 +49,7 @@ export const ParcelPointSchema = z.object({
   labelFree: z.boolean(),
   cardPayment: z.boolean(),
   source: z.enum(['official_api', 'osm']),
+  imageUrl: z.string().optional(),
   updatedAt: z.string(),
 });
 

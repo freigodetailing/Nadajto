@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="54" height="66" viewBox="0 0 54 66">
+    <defs>
+      <filter id="pdrop_poczta_0" x="-35%" y="-25%" width="170%" height="160%">
+        <feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="rgba(0,0,0,0.3)"/>
+      </filter>
+    </defs>
+    <!-- Contact shadow below tip -->
+    <ellipse cx="27" cy="62" rx="6" ry="2.2" fill="rgba(0,0,0,0.28)"/>
+    <!-- Teardrop Pin Body -->
+    <path d="M 27 60 L 8.8 33.2 A 21 21 0 1 1 45.2 33.2 Z" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1.5" stroke-linejoin="round" filter="url(#pdrop_poczta_0)" />
+    
+    
+      <circle cx="27" cy="23" r="17.5" fill="#D0021B" stroke="#A80015" stroke-width="1.2"/>
+      <g transform="translate(18.5, 10) scale(0.85)">
+        <path d="M10 3 C6 3 3 6 3 10 C3 13 5 15.5 8 16.2 L8.6 14.5 C6.5 14 5 12.2 5 10 C5 7.2 7.2 5 10 5 C12.8 5 15 7.2 15 10 H17 C17 6 14 3 10 3 Z M9.2 8 H10.8 V12 H9.2 V8 Z" fill="#FFD100" />
+      </g>
+      <text x="27" y="30" fill="#FFD100" font-family="'Inter', system-ui, -apple-system, sans-serif" font-weight="900" font-size="6.2" text-anchor="middle" letter-spacing="0.4px">POCZTA</text>
+      <text x="27" y="35.8" fill="#FFFFFF" font-family="'Inter', system-ui, -apple-system, sans-serif" font-weight="700" font-size="4.8" text-anchor="middle" letter-spacing="0.4px">POLSKA</text>
+    
+  </svg>

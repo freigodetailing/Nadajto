@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="68" height="82" viewBox="0 0 68 82">
+    <defs>
+      <filter id="pdrop_gls_1" x="-35%" y="-25%" width="170%" height="160%">
+        <feDropShadow dx="0" dy="3.5" stdDeviation="3" flood-color="rgba(0,0,0,0.3)"/>
+      </filter>
+    </defs>
+    <!-- Contact shadow below tip -->
+    <ellipse cx="34" cy="78" rx="8" ry="3" fill="rgba(0,0,0,0.28)"/>
+    <!-- Teardrop Pin Body -->
+    <path d="M 34 76 L 11.5 41.5 A 26 26 0 1 1 56.5 41.5 Z" fill="#FFFFFF" stroke="#007AFF" stroke-width="3.5" stroke-linejoin="round" filter="url(#pdrop_gls_1)" />
+    <circle cx="34" cy="29" r="28" fill="none" stroke="#007AFF" stroke-width="2" stroke-opacity="0.4"/>
+    
+      <circle cx="34" cy="29" r="22" fill="#002B7F" stroke="#001F5C" stroke-width="1.5"/>
+      <text x="31" y="34.5" fill="#FFFFFF" font-family="'Inter', system-ui, -apple-system, sans-serif" font-weight="900" font-style="italic" font-size="15" text-anchor="middle" letter-spacing="0.2px">GLS</text>
+      <circle cx="47" cy="33" r="2.3" fill="#FFCB00" />
+      <path d="M43 23 C49 25.5 50 29 49 33" stroke="#FFCB00" stroke-width="2" fill="none" stroke-linecap="round" />
+    
+  </svg>

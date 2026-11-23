@@ -25,6 +25,7 @@ interface InPostPointRaw {
   payment_available?: boolean;
   functions?: string[];
   operating_hours?: string;
+  image_url?: string;
 }
 
 export async function fetchInPostPoints(maxPages?: number): Promise<ParcelPoint[]> {
@@ -93,6 +94,7 @@ export async function fetchInPostPoints(maxPages?: number): Promise<ParcelPoint[
           cardPayment: !!item.payment_available,
           source: 'official_api',
           updatedAt: now,
+          imageUrl: item.image_url || (isAutomat ? `https://static.easypack24.net/points/pl/images/${encodeURIComponent(item.name)}.jpg` : undefined),
         });
       }
 

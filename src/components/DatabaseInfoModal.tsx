@@ -114,15 +114,6 @@ export const DatabaseInfoModal: React.FC<DatabaseInfoModalProps> = ({
               })}
             </div>
           </div>
-
-          <div className="p-3.5 bg-zinc-50 rounded-xl border border-zinc-200/70 text-xs text-zinc-600 space-y-1">
-            <p className="font-semibold text-zinc-800">Architektura Static-First (GitHub Pages):</p>
-            <p>
-              Aplikacja działa w 100% bezpłatnie i bezserwerowo. Dane pobierane są z lokalnych,
-              zoptymalizowanych kafelków przestrzennych, co zapewnia natychmiastowe ładowanie i zero
-              zewnętrznych kosztów API.
-            </p>
-          </div>
         </div>
       </div>
     </div>

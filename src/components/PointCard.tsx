@@ -16,6 +16,8 @@ import {
   Star,
   Info,
   CheckCircle2,
+  Camera,
+  Maximize2,
 } from 'lucide-react';
 import { ParcelPoint, CARRIER_CONFIG } from '../types/parcel';
 import {
@@ -52,10 +54,25 @@ export const PointCard: React.FC<PointCardProps> = ({
   const [activePoint, setActivePoint] = useState<ParcelPoint>(initialPoint);
   const [copiedCode, setCopiedCode] = useState(false);
   const [showMoreInfo, setShowMoreInfo] = useState(true);
+  const [imageError, setImageError] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const [photoModalOpen, setPhotoModalOpen] = useState(false);
 
   React.useEffect(() => {
     setActivePoint(initialPoint);
+    setImageError(false);
+    setImageLoaded(false);
   }, [initialPoint]);
+
+  // Pobranie oficjalnego zdjęcia paczkomatu:
+  // Dla InPost korzystamy z oficjalnego, publicznego CDN InPost (dopasowanie 1:1 po unikalnym kodzie automatu bez ryzyka pomyłki)
+  const pointPhotoUrl = React.useMemo(() => {
+    if (activePoint.imageUrl) return activePoint.imageUrl;
+    if (activePoint.carrier === 'inpost' && activePoint.kind === 'automat' && activePoint.code) {
+      return `https://static.easypack24.net/points/pl/images/${encodeURIComponent(activePoint.code.trim())}.jpg`;
+    }
+    return null;
+  }, [activePoint]);
 
   const carrier = CARRIER_CONFIG[activePoint.carrier];
   const allPointsAtLocation = stackedPoints.length > 0 ? stackedPoints : [activePoint];
@@ -200,23 +217,74 @@ export const PointCard: React.FC<PointCardProps> = ({
         </div>
       </div>
 
-      {/* 3. Estetyczna wizualizacja punktu / automatu paczkowego (zgodnie z makietą) */}
-      <div className="relative w-full h-28 sm:h-32 rounded-2xl overflow-hidden bg-gradient-to-br from-zinc-100 to-zinc-200 border border-zinc-200/80 flex items-center justify-center group">
-        <div className="absolute inset-0 bg-blue-600/5 group-hover:bg-blue-600/10 transition-colors" />
-        <div className="flex flex-col items-center gap-1 text-zinc-500 z-10 select-none">
-          <Package className="w-8 h-8 text-zinc-600 stroke-[1.5]" />
-          <span className="text-xs font-bold text-zinc-700">
-            {activePoint.kind === 'automat'
-              ? 'Automat paczkowy samoobsługowy'
-              : 'Punkt stacjonarny z obsługą'}
-          </span>
-        </div>
-        {activePoint.locationHint && (
-          <div className="absolute bottom-2 left-2 right-2 bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2 py-1 rounded-lg truncate">
-            {activePoint.locationHint}
+      {/* 3. Estetyczna wizualizacja lub oficjalne zdjęcie automatu paczkowego */}
+      {pointPhotoUrl && !imageError ? (
+        <div className="relative w-full h-32 sm:h-36 rounded-2xl overflow-hidden bg-zinc-900 border border-zinc-200/80 flex items-center justify-center group shadow-2xs">
+          {/* Zdjęcie paczkomatu z oficjalnego CDN przewoźnika */}
+          <img
+            src={pointPhotoUrl}
+            alt={`Zdjęcie punktu ${activePoint.name}`}
+            loading="lazy"
+            onLoad={() => setImageLoaded(true)}
+            onError={() => setImageError(true)}
+            className={`w-full h-full object-cover transition-opacity duration-300 ${
+              imageLoaded ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+
+          {/* Szkielet ładowania */}
+          {!imageLoaded && (
+            <div className="absolute inset-0 bg-zinc-200 flex items-center justify-center">
+              <Package className="w-8 h-8 text-zinc-400 stroke-[1.5]" />
+            </div>
+          )}
+
+          {/* Etykieta potwierdzająca oficjalne zdjęcie konkretnego automatu */}
+          <div className="absolute top-2 left-2 bg-black/65 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 shadow-xs">
+            <Camera className="w-3 h-3 text-amber-400" />
+            <span>Zdjęcie automatu</span>
           </div>
-        )}
-      </div>
+
+          {/* Przycisk powiększenia zdjęcia */}
+          <button
+            type="button"
+            onClick={() => setPhotoModalOpen(true)}
+            aria-label="Powiększ zdjęcie automatu"
+            className="absolute top-2 right-2 bg-black/65 hover:bg-black/85 backdrop-blur-md text-white p-1.5 rounded-lg opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shadow-xs"
+          >
+            <Maximize2 className="w-3.5 h-3.5" />
+          </button>
+
+          {activePoint.locationHint && (
+            <div className="absolute bottom-2 left-2 right-2 bg-black/70 backdrop-blur-md text-white text-[10px] font-medium px-2 py-1 rounded-lg truncate">
+              {activePoint.locationHint}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="relative w-full h-28 sm:h-32 rounded-2xl overflow-hidden bg-gradient-to-br from-zinc-50 to-zinc-100 border border-zinc-200/80 flex flex-col items-center justify-center gap-1.5 p-3 text-center group">
+          <div className="p-2.5 rounded-2xl bg-white shadow-2xs border border-zinc-200/60">
+            <Package className="w-6 h-6 text-zinc-700 stroke-[1.75]" />
+          </div>
+          <div className="flex flex-col items-center">
+            <span className="text-xs font-bold text-zinc-800">
+              {activePoint.kind === 'automat'
+                ? 'Automat paczkowy samoobsługowy'
+                : activePoint.kind === 'placowka_pocztowa'
+                ? 'Placówka pocztowa'
+                : 'Punkt stacjonarny z obsługą'}
+            </span>
+            <span className="text-[11px] text-zinc-500 font-medium">
+              {activePoint.is247 ? 'Dostępny całodobowo 24/7' : `Czynny ${activePoint.openingHours}`}
+            </span>
+          </div>
+          {activePoint.locationHint && (
+            <div className="absolute bottom-2 left-2 right-2 bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2 py-0.5 rounded-md truncate">
+              {activePoint.locationHint}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* 4. Trzy główne przyciski akcji na telefonie (Kopiuj kod, Ulubione, Więcej info) */}
       <div className="grid grid-cols-3 gap-2">
@@ -333,6 +401,40 @@ export const PointCard: React.FC<PointCardProps> = ({
             >
               <Share2 className="w-4 h-4" />
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* 5. Modal pełnoekranowego podglądu rzeczywistego zdjęcia automatu */}
+      {photoModalOpen && pointPhotoUrl && (
+        <div
+          role="dialog"
+          aria-label={`Powiększone zdjęcie punktu ${activePoint.name}`}
+          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xs flex flex-col items-center justify-center p-4 animate-in fade-in duration-150"
+          onClick={() => setPhotoModalOpen(false)}
+        >
+          <div
+            className="relative max-w-2xl w-full max-h-[85vh] flex flex-col items-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setPhotoModalOpen(false)}
+              aria-label="Zamknij podgląd zdjęcia"
+              className="absolute -top-11 right-0 text-white hover:text-zinc-300 p-2 cursor-pointer flex items-center gap-1.5 font-bold text-xs bg-white/10 rounded-xl hover:bg-white/20 transition-colors"
+            >
+              <X className="w-4 h-4" />
+              <span>Zamknij</span>
+            </button>
+            <img
+              src={pointPhotoUrl}
+              alt={activePoint.name}
+              className="max-h-[75vh] w-auto max-w-full rounded-2xl shadow-2xl object-contain border border-white/20"
+            />
+            <div className="mt-3 text-center text-white">
+              <p className="font-bold text-sm">{activePoint.name}</p>
+              <p className="text-xs text-zinc-300">{formatPointAddress(activePoint)}</p>
+            </div>
           </div>
         </div>
       )}

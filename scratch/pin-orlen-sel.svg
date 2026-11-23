@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="68" height="82" viewBox="0 0 68 82">
+    <defs>
+      <filter id="pdrop_orlen_1" x="-35%" y="-25%" width="170%" height="160%">
+        <feDropShadow dx="0" dy="3.5" stdDeviation="3" flood-color="rgba(0,0,0,0.3)"/>
+      </filter>
+    </defs>
+    <!-- Contact shadow below tip -->
+    <ellipse cx="34" cy="78" rx="8" ry="3" fill="rgba(0,0,0,0.28)"/>
+    <!-- Teardrop Pin Body -->
+    <path d="M 34 76 L 11.5 41.5 A 26 26 0 1 1 56.5 41.5 Z" fill="#FFFFFF" stroke="#007AFF" stroke-width="3.5" stroke-linejoin="round" filter="url(#pdrop_orlen_1)" />
+    <circle cx="34" cy="29" r="28" fill="none" stroke="#007AFF" stroke-width="2" stroke-opacity="0.4"/>
+    
+      <circle cx="34" cy="29" r="22" fill="#EB001B" stroke="#C70017" stroke-width="1.5"/>
+      <g transform="translate(24, 12) scale(0.9)">
+        <path d="M2 19 L7 12 L4 8 L9.5 4 L14 7.5 L19.5 4.5 L17 12 L19.5 19 H2 Z" fill="#FFFFFF" />
+        <path d="M8.5 11 L11 8.5 L13.5 10 L11 12.5 Z" fill="#EB001B" />
+      </g>
+      <text x="34" y="37.5" fill="#FFFFFF" font-family="'Inter', system-ui, -apple-system, sans-serif" font-weight="900" font-size="9.5" text-anchor="middle" letter-spacing="0.4px">ORLEN</text>
+      <text x="34" y="45" fill="#FFFFFF" font-family="'Inter', system-ui, -apple-system, sans-serif" font-weight="700" font-size="6.5" text-anchor="middle" opacity="0.95" letter-spacing="0.2px">paczka</text>
+    
+  </svg>

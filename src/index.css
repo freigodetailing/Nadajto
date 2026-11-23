@@ -32,26 +32,6 @@ html, body, #root {
   scrollbar-width: none;
 }
 
-/* Animacja rozchodzącego się radaru pozycji GPS (aplikowana wyłącznie na wewnętrzny element potomny) */
-@keyframes gps-radar-ping {
-  0% {
-    transform: scale(0.6);
-    opacity: 0.85;
-  }
-  65% {
-    transform: scale(2.6);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(2.6);
-    opacity: 0;
-  }
-}
-
-.animate-gps-radar {
-  animation: gps-radar-ping 2.2s cubic-bezier(0.1, 0.4, 0.2, 1) infinite;
-}
-
 /* Wymuszenie minimalnego obszaru dotyku 44x44px */
 .touch-target {
   min-width: 44px;

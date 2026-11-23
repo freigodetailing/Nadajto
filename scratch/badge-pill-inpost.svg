@@ -1,0 +1,10 @@
+<svg viewBox="0 0 110 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+        <rect width="110" height="36" rx="10" fill="#FFCB00"/>
+        <rect x="0.5" y="0.5" width="109" height="35" rx="9.5" stroke="#E5B700"/>
+        <g transform="translate(10, 8)">
+          <rect width="20" height="20" rx="5" fill="#111111"/>
+          <rect x="2" y="2" width="16" height="16" rx="3.5" fill="#FFCB00"/>
+          <path d="M10 5.5v9M6.5 9L10 5.5l3.5 3.5" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <text x="38" y="24" fill="#111111" font-family="'Inter', system-ui, -apple-system, sans-serif" font-weight="900" font-size="18" letter-spacing="-0.5px">InPost</text>
+      </svg>

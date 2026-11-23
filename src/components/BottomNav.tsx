@@ -33,7 +33,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     },
     {
       id: 'settings' as const,
-      label: 'Ustawienia',
+      label: 'Info',
       icon: Settings,
     },
   ];
@@ -41,9 +41,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   return (
     <nav
       aria-label="Dolna nawigacja mobilna"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/98 backdrop-blur-lg border-t border-zinc-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] pb-[env(safe-area-inset-bottom,0px)]"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/98 backdrop-blur-lg border-t border-zinc-200/80 pb-[env(safe-area-inset-bottom,0px)]"
+      style={{ boxShadow: '0 -2px 16px rgba(0,0,0,0.07)' }}
     >
-      <div className="h-16 flex items-center justify-around px-2">
+      <div className="h-[60px] flex items-stretch justify-around">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -54,36 +55,38 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               type="button"
               onClick={() => onChangeTab(tab.id)}
               aria-label={tab.label}
-              aria-selected={isActive}
-              className={`relative flex-1 flex flex-col items-center justify-center h-full py-1.5 transition-colors cursor-pointer touch-target ${
-                isActive ? 'text-blue-600' : 'text-zinc-400 hover:text-zinc-600'
+              aria-current={isActive ? 'page' : undefined}
+              className={`relative flex-1 flex flex-col items-center justify-center gap-0.5 py-2 transition-colors cursor-pointer active:bg-zinc-100/60 ${
+                isActive ? 'text-blue-600' : 'text-zinc-400'
               }`}
             >
+              {/* Aktywny indykator — pill na górze ikony */}
+              {isActive && (
+                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[3px] rounded-full bg-blue-600" />
+              )}
+
               <div className="relative flex items-center justify-center">
                 <Icon
-                  className={`w-5 h-5 transition-transform duration-150 ${
-                    isActive ? 'scale-110 text-blue-600 fill-blue-600/15' : 'text-zinc-500'
+                  className={`w-[22px] h-[22px] transition-all duration-150 ${
+                    isActive
+                      ? 'text-blue-600 stroke-[2.2]'
+                      : 'text-zinc-400 stroke-[1.8]'
                   }`}
                 />
                 {tab.badge !== undefined && (
-                  <span className="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
-                    {tab.badge}
+                  <span className="absolute -top-1.5 -right-3 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-sm">
+                    {tab.badge > 99 ? '99+' : tab.badge}
                   </span>
                 )}
               </div>
 
               <span
-                className={`text-[11px] mt-1 tracking-tight transition-all ${
-                  isActive ? 'font-extrabold text-blue-600' : 'font-medium text-zinc-500'
+                className={`text-[11px] leading-none font-semibold tracking-tight ${
+                  isActive ? 'text-blue-600 font-bold' : 'text-zinc-500'
                 }`}
               >
                 {tab.label}
               </span>
-
-              {/* Niebieska kreska wskaźnika aktywnej zakładki (zgodnie z makietą) */}
-              {isActive && (
-                <span className="absolute bottom-1 w-6 h-0.5 rounded-full bg-blue-600" />
-              )}
             </button>
           );
         })}

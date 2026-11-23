@@ -1,0 +1,12 @@
+<svg viewBox="0 0 110 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+        <rect width="110" height="36" rx="10" fill="#FFFFFF"/>
+        <rect x="0.5" y="0.5" width="109" height="35" rx="9.5" stroke="#E4E4E7"/>
+        <g transform="translate(14, 7) scale(1.05)">
+          <path d="M10 2L19 6.8V16.2L10 21L1 16.2V6.8L10 2Z" fill="#DC0032"/>
+          <path d="M10 2L19 6.8L10 11.5L1 6.8L10 2Z" fill="#E82548"/>
+          <path d="M10 11.5V21L1 16.2V6.8L10 11.5Z" fill="#C50024"/>
+          <path d="M10 11.5V21L19 16.2V6.8L10 11.5Z" fill="#DC0032"/>
+          <path d="M10 4.5L13.5 6.4L10 8.2L6.5 6.4L10 4.5Z" fill="#FFFFFF" opacity="0.95"/>
+        </g>
+        <text x="44" y="24.5" fill="#18181B" font-family="'Inter', system-ui, -apple-system, sans-serif" font-weight="900" font-size="20" letter-spacing="-0.6px">dpd</text>
+      </svg>
