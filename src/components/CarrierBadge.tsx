@@ -40,7 +40,7 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = ({
             <img
               src={`${baseUrl}carriers/dhl.svg`}
               alt="DHL"
-              className="w-[86%] sm:w-[90%] max-w-[92%] h-auto max-h-5 object-contain pointer-events-none"
+              className="w-auto h-5 sm:h-5.5 max-w-[88%] max-h-[58%] object-contain pointer-events-none"
             />
           </div>
         );
@@ -48,13 +48,13 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = ({
       case 'orlen':
         return (
           <div
-            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#EB001B] border border-[#C70017] px-1 py-0.5 shadow-2xs overflow-hidden ${className}`}
+            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#EB001B] border border-[#C70017] px-1.5 py-1 shadow-2xs overflow-hidden ${className}`}
             title="ORLEN Paczka"
           >
             <img
-              src={`${baseUrl}carriers/orlen.svg`}
+              src={`${baseUrl}carriers/orlen-pill.svg`}
               alt="ORLEN Paczka"
-              className="w-auto h-8 sm:h-8.5 max-w-[86%] max-h-[85%] object-contain pointer-events-none"
+              className="w-auto h-6 sm:h-6.5 max-w-[85%] max-h-[70%] object-contain pointer-events-none"
             />
           </div>
         );
@@ -90,13 +90,13 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = ({
       case 'poczta':
         return (
           <div
-            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#D0021B] border border-[#A80015] px-1 py-1 shadow-2xs overflow-hidden ${className}`}
+            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#D0021B] border border-[#A80015] px-1.5 py-1 shadow-2xs overflow-hidden ${className}`}
             title="Poczta Polska"
           >
             <img
               src={`${baseUrl}carriers/poczta-white.svg`}
               alt="Poczta Polska"
-              className="w-[88%] sm:w-[92%] max-w-[94%] h-auto max-h-5 object-contain pointer-events-none"
+              className="w-auto h-5 sm:h-5.5 max-w-[90%] max-h-[55%] object-contain pointer-events-none"
             />
           </div>
         );

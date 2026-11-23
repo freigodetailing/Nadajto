@@ -261,30 +261,12 @@ export const PointCard: React.FC<PointCardProps> = ({
             </div>
           )}
         </div>
-      ) : (
-        <div className="relative w-full h-28 sm:h-32 rounded-2xl overflow-hidden bg-gradient-to-br from-zinc-50 to-zinc-100 border border-zinc-200/80 flex flex-col items-center justify-center gap-1.5 p-3 text-center group">
-          <div className="p-2.5 rounded-2xl bg-white shadow-2xs border border-zinc-200/60">
-            <Package className="w-6 h-6 text-zinc-700 stroke-[1.75]" />
-          </div>
-          <div className="flex flex-col items-center">
-            <span className="text-xs font-bold text-zinc-800">
-              {activePoint.kind === 'automat'
-                ? 'Automat paczkowy samoobsługowy'
-                : activePoint.kind === 'placowka_pocztowa'
-                ? 'Placówka pocztowa'
-                : 'Punkt stacjonarny z obsługą'}
-            </span>
-            <span className="text-[11px] text-zinc-500 font-medium">
-              {activePoint.is247 ? 'Dostępny całodobowo 24/7' : `Czynny ${activePoint.openingHours}`}
-            </span>
-          </div>
-          {activePoint.locationHint && (
-            <div className="absolute bottom-2 left-2 right-2 bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2 py-0.5 rounded-md truncate">
-              {activePoint.locationHint}
-            </div>
-          )}
+      ) : activePoint.locationHint ? (
+        <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl px-3 py-2 text-xs text-amber-900 flex items-start gap-2">
+          <MapPin className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <span className="font-medium">{activePoint.locationHint}</span>
         </div>
-      )}
+      ) : null}
 
       {/* 4. Trzy główne przyciski akcji na telefonie (Kopiuj kod, Ulubione, Więcej info) */}
       <div className="grid grid-cols-3 gap-2">
