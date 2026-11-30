@@ -7,12 +7,14 @@ interface DatabaseInfoModalProps {
   isOpen: boolean;
   onClose: () => void;
   manifest: MetaManifest | null;
+  sendableCount?: number;
 }
 
 export const DatabaseInfoModal: React.FC<DatabaseInfoModalProps> = ({
   isOpen,
   onClose,
   manifest,
+  sendableCount,
 }) => {
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -79,11 +81,19 @@ export const DatabaseInfoModal: React.FC<DatabaseInfoModalProps> = ({
               <span className="font-semibold text-slate-800 text-right">{formattedDate}</span>
             </div>
             <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>Wszystkie punkty</span>
+              <span>Punkty nadania</span>
               <span className="font-bold text-blue-700 text-sm tabular-nums">
-                {(manifest?.totalPoints ?? 0).toLocaleString('pl-PL')}
+                {(sendableCount ?? manifest?.totalPoints ?? 0).toLocaleString('pl-PL')}
               </span>
             </div>
+            {sendableCount !== undefined && manifest?.totalPoints && sendableCount !== manifest.totalPoints && (
+              <div className="flex items-center justify-between text-xs text-slate-500">
+                <span>Wszystkie punkty w bazie</span>
+                <span className="font-semibold text-slate-700 tabular-nums">
+                  {manifest.totalPoints.toLocaleString('pl-PL')}
+                </span>
+              </div>
+            )}
           </div>
 
           <div>

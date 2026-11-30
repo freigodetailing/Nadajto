@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 
 export interface FilterState {
-  onlyCanSend: boolean;
+  includeCollectOnly: boolean;
   only247: boolean;
   onlyAutomaty: boolean;
   onlyPunkty: boolean;
@@ -60,10 +60,10 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
       badge?: number;
     }[] = [
       { key: 'only247', label: 'Całodobowe 24/7', icon: Clock },
-      { key: 'onlyCanSend', label: 'Nadanie paczki', icon: Send },
-      { key: 'onlyLabelFree', label: 'Bez etykiety', icon: QrCode },
+      { key: 'onlyLabelFree', label: 'Nadanie bez etykiety', icon: QrCode },
       { key: 'onlyCard', label: 'Karta / BLIK', icon: CreditCard },
       { key: 'onlyFavorites', label: 'Ulubione', icon: Heart, badge: favoriteCount },
+      { key: 'includeCollectOnly', label: 'Pokaż też punkty tylko do odbioru', icon: Send },
     ];
 
     return (
@@ -170,7 +170,7 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
     );
   }
 
-  // Wariant compact/pills do panelu bocznego (Desktop) — równa wysokość h-8 i jednolita typografia text-xs
+  // Wariant compact/pills do panelu bocznego (Desktop) — najczęstsze filtry nadania paczki
   const pillItems: {
     key: keyof FilterState;
     label: string;
@@ -178,10 +178,9 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
     badge?: number;
   }[] = [
     { key: 'only247', label: '24/7', icon: Clock },
+    { key: 'onlyLabelFree', label: 'Bez etykiety', icon: QrCode },
     { key: 'onlyAutomaty', label: 'Automaty', icon: Package },
     { key: 'onlyPunkty', label: 'Punkty', icon: Store },
-    { key: 'onlyCanSend', label: 'Nadanie', icon: Send },
-    { key: 'onlyLabelFree', label: 'Bez etykiety', icon: QrCode },
     { key: 'onlyCard', label: 'Karta / BLIK', icon: CreditCard },
     { key: 'onlyFavorites', label: 'Ulubione', icon: Heart, badge: favoriteCount },
   ];

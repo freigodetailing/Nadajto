@@ -11,6 +11,7 @@ interface SearchBarProps {
   isLocating: boolean;
   points: ParcelPoint[];
   onSelectPoint: (point: ParcelPoint) => void;
+  onNotify?: (msg: string) => void;
   floating?: boolean;
 }
 
@@ -30,6 +31,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   isLocating,
   points,
   onSelectPoint,
+  onNotify,
   floating = false,
 }) => {
   const [query, setQuery] = useState('');
@@ -86,22 +88,31 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       return;
     }
 
-    // 1. Natychmiastowe dopasowanie lokalne punktów po kodzie lub nazwie
+    // 1. Natychmiastowe dopasowanie lokalne punktów — priorytet dla punktów z nadaniem i dokładnych kodów
     const lower = clean.toLowerCase();
     const localMatches: ParcelPoint[] = [];
     for (let i = 0; i < points.length; i++) {
       const p = points[i];
+      if (!p.canSend) continue;
       if (
         p.code.toLowerCase().includes(lower) ||
         p.name.toLowerCase().includes(lower) ||
         (p.postalCode && p.postalCode.includes(clean))
       ) {
         localMatches.push(p);
-        if (localMatches.length >= 4) break;
+        if (localMatches.length >= 24) break;
       }
     }
+    localMatches.sort((a, b) => {
+      const aCode = a.code.toLowerCase();
+      const bCode = b.code.toLowerCase();
+      const aExact = aCode === lower ? 0 : aCode.startsWith(lower) ? 1 : 2;
+      const bExact = bCode === lower ? 0 : bCode.startsWith(lower) ? 1 : 2;
+      return aExact - bExact;
+    });
+    const topMatches = localMatches.slice(0, 5);
 
-    setMatchingPoints(localMatches);
+    setMatchingPoints(topMatches);
     setIsOpen(true);
 
     // 2. Wyszukiwanie adresowe Photon PL z debounce
@@ -116,7 +127,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       try {
         const results = await searchAddressPhoton(clean, controller.signal);
         setSuggestions(results);
-        setIsOpen(results.length > 0 || localMatches.length > 0 || clean.length >= 2);
+        setIsOpen(results.length > 0 || topMatches.length > 0 || clean.length >= 2);
       } catch {
         // Ignoruj błąd przerwania
       } finally {
@@ -147,9 +158,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
   const handleCopyCodeDirect = (e: React.MouseEvent, point: ParcelPoint) => {
     e.stopPropagation();
-    copyToClipboard(point.code);
-    setCopiedId(point.id);
-    setTimeout(() => setCopiedId(null), 1500);
+    const code = point.code;
+    if (copyToClipboard(code)) {
+      setCopiedId(point.id);
+      onNotify?.(`Skopiowano kod ${CARRIER_CONFIG[point.carrier].shortName}: ${code}`);
+      setTimeout(() => setCopiedId(null), 1500);
+    }
   };
 
   const handleClear = () => {
@@ -283,7 +297,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           {matchingPoints.length > 0 && (
             <div className="p-2">
               <div className="px-2 py-1 text-[11px] font-semibold text-slate-400">
-                Punkty
+                Punkty nadania
               </div>
               <div className="space-y-1">
                 {matchingPoints.map((point) => {

@@ -12,7 +12,9 @@ import {
   SlidersHorizontal,
   Clock,
   Package,
-  Send,
+  QrCode,
+  Copy,
+  Crosshair,
   Heart,
   ChevronUp,
   RotateCcw,
@@ -37,8 +39,9 @@ import {
   getCachedUserLocation,
   watchUserLocation,
   calculateDistanceKm,
+  formatDistance,
 } from './services/geolocation';
-import { getFavoritePointIds } from './services/clipboard';
+import { copyToClipboard, getFavoritePointIds } from './services/clipboard';
 
 const POPULAR_CITIES = [
   { name: 'Cała Polska', lat: 52.0693, lng: 19.4803, zoom: 6.2 },
@@ -54,7 +57,7 @@ const POPULAR_CITIES = [
 const ALL_CARRIERS: CarrierId[] = ['inpost', 'dhl', 'orlen', 'dpd', 'gls', 'poczta'];
 
 const EMPTY_FEATURE_FILTERS: FilterState = {
-  onlyCanSend: false,
+  includeCollectOnly: false,
   only247: false,
   onlyAutomaty: false,
   onlyPunkty: false,
@@ -105,6 +108,7 @@ export const App: React.FC = () => {
   const [bottomSheetState, setBottomSheetState] = useState<SheetState>('collapsed');
   const [mobileTab, setMobileTab] = useState<MobileTab>('map');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [copiedNearest, setCopiedNearest] = useState(false);
 
   const cityDropdownRef = useRef<HTMLDivElement>(null);
   const desktopSortRef = useRef<HTMLDivElement>(null);
@@ -286,13 +290,22 @@ export const App: React.FC = () => {
 
   const favoriteIdSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
 
-  // Filtrowanie punktów (typy punktów łączone logicznym LUB przy wyborze kilku)
+  const sendableTotalCount = useMemo(() => {
+    let count = 0;
+    for (let i = 0; i < allPoints.length; i++) {
+      if (allPoints[i].canSend) count++;
+    }
+    return count;
+  }, [allPoints]);
+
+  // Domyślnie wyświetlamy wyłącznie punkty umożliwiające nadanie przesyłki
   const filteredPoints = useMemo(() => {
     const anyKindSelected =
       featureFilters.onlyAutomaty || featureFilters.onlyPunkty || featureFilters.onlyPlacowki;
 
     return allPoints.filter((point) => {
       if (!selectedCarriers.includes(point.carrier)) return false;
+      if (!featureFilters.includeCollectOnly && !point.canSend) return false;
 
       if (anyKindSelected) {
         const matchesKind =
@@ -302,7 +315,6 @@ export const App: React.FC = () => {
         if (!matchesKind) return false;
       }
 
-      if (featureFilters.onlyCanSend && !point.canSend) return false;
       if (featureFilters.only247 && !point.is247) return false;
       if (featureFilters.onlyCard && !point.cardPayment) return false;
       if (featureFilters.onlyLabelFree && !point.labelFree) return false;
@@ -410,6 +422,22 @@ export const App: React.FC = () => {
     if (stackedPointsForSelected.length <= 1) return 1;
     return new Set(stackedPointsForSelected.map((p) => p.carrier)).size;
   }, [stackedPointsForSelected]);
+
+  const nearestItem = sortedPointsWithDistance[0] ?? null;
+
+  const handleCopyNearestCode = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!nearestItem) return;
+      const code = nearestItem.point.code;
+      if (copyToClipboard(code)) {
+        setCopiedNearest(true);
+        setToastMessage(`Skopiowano kod ${CARRIER_CONFIG[nearestItem.point.carrier].shortName}: ${code}`);
+        setTimeout(() => setCopiedNearest(false), 1800);
+      }
+    },
+    [nearestItem]
+  );
 
   const handleCloseSelectedPoint = useCallback(() => {
     setSelectedPoint(null);
@@ -584,6 +612,7 @@ export const App: React.FC = () => {
                 isLocating={isLocating}
                 points={allPoints}
                 onSelectPoint={handleSelectPointFromSearch}
+                onNotify={setToastMessage}
               />
 
               <CarrierFilterChips
@@ -606,7 +635,7 @@ export const App: React.FC = () => {
             {/* Pasek wyników i sortowania */}
             <div className="px-4 py-2 bg-white border-b border-slate-100 flex items-center justify-between text-xs shrink-0">
               <span className="font-semibold text-slate-800 text-[13px] tabular-nums">
-                {sortedPointsWithDistance.length.toLocaleString('pl-PL')} punktów
+                {userLocation ? 'Najbliższe punkty' : 'Punkty nadania'} ({sortedPointsWithDistance.length.toLocaleString('pl-PL')})
               </span>
 
               <div ref={desktopSortRef} className="relative">
@@ -668,17 +697,35 @@ export const App: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                sortedPointsWithDistance.slice(0, 80).map((item) => (
-                  <PointListItem
-                    key={item.point.id}
-                    point={item.point}
-                    isSelected={false}
-                    distanceKm={item.distanceKm}
-                    onSelect={handleSelectPoint}
-                    onNotify={setToastMessage}
-                    isFavorite={favoriteIdSet.has(item.point.id)}
-                  />
-                ))
+                <>
+                  {!userLocation && (
+                    <div className="px-3 py-2.5 rounded-xl bg-blue-50/75 border border-blue-200/75 flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-slate-700 leading-snug">
+                        Pokaż punkty najbliżej Ciebie
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleLocateUser}
+                        disabled={isLocating}
+                        className="press-control shrink-0 h-8 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                      >
+                        <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Blisko mnie</span>
+                      </button>
+                    </div>
+                  )}
+                  {sortedPointsWithDistance.slice(0, 80).map((item) => (
+                    <PointListItem
+                      key={item.point.id}
+                      point={item.point}
+                      isSelected={false}
+                      distanceKm={item.distanceKm}
+                      onSelect={handleSelectPoint}
+                      onNotify={setToastMessage}
+                      isFavorite={favoriteIdSet.has(item.point.id)}
+                    />
+                  ))}
+                </>
               )}
             </div>
           </div>
@@ -708,6 +755,7 @@ export const App: React.FC = () => {
                   isLocating={isLocating}
                   points={allPoints}
                   onSelectPoint={handleSelectPointFromSearch}
+                  onNotify={setToastMessage}
                 />
               </div>
             </div>
@@ -743,6 +791,7 @@ export const App: React.FC = () => {
               isLocating={isLocating}
               points={allPoints}
               onSelectPoint={handleSelectPointFromSearch}
+              onNotify={setToastMessage}
             />
           </div>
 
@@ -823,17 +872,17 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() =>
-                  setFeatureFilters((prev) => ({ ...prev, onlyCanSend: !prev.onlyCanSend }))
+                  setFeatureFilters((prev) => ({ ...prev, onlyLabelFree: !prev.onlyLabelFree }))
                 }
-                aria-pressed={featureFilters.onlyCanSend}
+                aria-pressed={featureFilters.onlyLabelFree}
                 className={`flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold shrink-0 cursor-pointer border shadow-xs transition-colors ${
-                  featureFilters.onlyCanSend
+                  featureFilters.onlyLabelFree
                     ? 'bg-blue-50 text-blue-700 border-blue-200'
                     : 'bg-white/95 backdrop-blur-md text-slate-700 border-slate-200/80'
                 }`}
               >
-                <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Nadanie</span>
+                <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Bez etykiety</span>
               </button>
             </div>
           )}
@@ -914,83 +963,137 @@ export const App: React.FC = () => {
                 Wróć do mapy
               </button>
             </div>
+          ) : bottomSheetState === 'collapsed' ? (
+            <div className="w-full flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                {userLocation && nearestItem ? (
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-mono font-bold text-slate-900 text-[13px] shrink-0">
+                      {nearestItem.point.code}
+                    </span>
+                    {nearestItem.distanceKm !== undefined && (
+                      <span className="text-xs font-medium text-slate-500 truncate tabular-nums">
+                        · {formatDistance(nearestItem.distanceKm)}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <span className="font-semibold text-slate-900 text-[13px] truncate">
+                    Punkty nadania
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                {userLocation && nearestItem ? (
+                  <button
+                    type="button"
+                    onClick={handleCopyNearestCode}
+                    aria-label={`Kopiuj kod najbliższego punktu ${nearestItem.point.code}`}
+                    className={`press-control inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                      copiedNearest
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-blue-600 hover:bg-blue-700 text-white'
+                    }`}
+                  >
+                    {copiedNearest ? (
+                      <span key="nearest-ok" className="inline-flex items-center gap-1 copy-check-pop">
+                        <Check className="w-3.5 h-3.5 stroke-[2.25]" aria-hidden="true" />
+                        <span>Gotowe</span>
+                      </span>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Kopiuj</span>
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleLocateUser}
+                    disabled={isLocating}
+                    className="press-control inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                  >
+                    <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Blisko mnie</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => handleSheetStateChange('half')}
+                  className="press-control inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold cursor-pointer"
+                >
+                  <span>Lista</span>
+                  <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
           ) : (
             <div className="w-full flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                 <span className="font-semibold text-slate-900 text-[13px] truncate tabular-nums">
-                  Punkty ({sortedPointsWithDistance.length.toLocaleString('pl-PL')})
+                  {userLocation ? 'W pobliżu' : 'Punkty nadania'} ({sortedPointsWithDistance.length.toLocaleString('pl-PL')})
                 </span>
               </div>
 
-              {bottomSheetState === 'collapsed' ? (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleSheetStateChange('half');
-                  }}
-                  className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold cursor-pointer shrink-0"
-                >
-                  <span>Lista</span>
-                  <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              ) : (
-                <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                  {bottomSheetState === 'full' && (
-                    <button
-                      type="button"
-                      onClick={() => setMobileFiltersOpen(true)}
-                      aria-label="Otwórz filtry"
-                      className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
-                        hasAnyActiveFilters
-                          ? 'bg-blue-50 text-blue-700 border-blue-200'
-                          : 'bg-slate-100 text-slate-700 border-transparent hover:bg-slate-200/70'
-                      }`}
-                    >
-                      <SlidersHorizontal className="w-3 h-3" aria-hidden="true" />
-                      <span>Filtry</span>
-                    </button>
+              <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                {bottomSheetState === 'full' && (
+                  <button
+                    type="button"
+                    onClick={() => setMobileFiltersOpen(true)}
+                    aria-label="Otwórz filtry"
+                    className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
+                      hasAnyActiveFilters
+                        ? 'bg-blue-50 text-blue-700 border-blue-200'
+                        : 'bg-slate-100 text-slate-700 border-transparent hover:bg-slate-200/70'
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-3 h-3" aria-hidden="true" />
+                    <span>Filtry</span>
+                  </button>
+                )}
+
+                <div ref={mobileSortRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setMobileSortOpen((prev) => !prev)}
+                    aria-expanded={mobileSortOpen}
+                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                  >
+                    <ArrowUpDown className="w-3 h-3 text-slate-500" aria-hidden="true" />
+                    <span>{sortLabel}</span>
+                  </button>
+
+                  {mobileSortOpen && (
+                    <div className="absolute right-0 top-full mt-1.5 w-36 bg-white rounded-xl shadow-lg border border-slate-200 py-1 z-50 text-xs">
+                      {(['distance', 'name', 'carrier'] as const).map((option) => (
+                        <button
+                          key={option}
+                          type="button"
+                          onClick={() => {
+                            setSortBy(option);
+                            setMobileSortOpen(false);
+                          }}
+                          className="w-full text-left px-3 py-2 hover:bg-blue-50 hover:text-blue-700 font-medium text-slate-700 flex items-center justify-between cursor-pointer"
+                        >
+                          <span>
+                            {option === 'distance'
+                              ? 'Najbliżej'
+                              : option === 'name'
+                              ? 'Nazwa A–Z'
+                              : 'Przewoźnik'}
+                          </span>
+                          {sortBy === option && <Check className="w-3.5 h-3.5 text-blue-600" />}
+                        </button>
+                      ))}
+                    </div>
                   )}
-
-                  <div ref={mobileSortRef} className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setMobileSortOpen((prev) => !prev)}
-                      aria-expanded={mobileSortOpen}
-                      className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
-                    >
-                      <ArrowUpDown className="w-3 h-3 text-slate-500" aria-hidden="true" />
-                      <span>{sortLabel}</span>
-                    </button>
-
-                    {mobileSortOpen && (
-                      <div className="absolute right-0 top-full mt-1.5 w-36 bg-white rounded-xl shadow-lg border border-slate-200 py-1 z-50 text-xs">
-                        {(['distance', 'name', 'carrier'] as const).map((option) => (
-                          <button
-                            key={option}
-                            type="button"
-                            onClick={() => {
-                              setSortBy(option);
-                              setMobileSortOpen(false);
-                            }}
-                            className="w-full text-left px-3 py-2 hover:bg-blue-50 hover:text-blue-700 font-medium text-slate-700 flex items-center justify-between cursor-pointer"
-                          >
-                            <span>
-                              {option === 'distance'
-                                ? 'Najbliżej'
-                                : option === 'name'
-                                ? 'Nazwa A–Z'
-                                : 'Przewoźnik'}
-                            </span>
-                            {sortBy === option && <Check className="w-3.5 h-3.5 text-blue-600" />}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
                 </div>
-              )}
+              </div>
             </div>
           )
         }
@@ -1063,6 +1166,22 @@ export const App: React.FC = () => {
           </div>
         ) : (
           <div className="space-y-2 pt-1">
+            {!userLocation && (
+              <div className="px-3 py-2.5 rounded-xl bg-blue-50/75 border border-blue-200/75 flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-slate-700 leading-snug">
+                  Włącz lokalizację, by znaleźć najbliższe
+                </span>
+                <button
+                  type="button"
+                  onClick={handleLocateUser}
+                  disabled={isLocating}
+                  className="press-control shrink-0 h-8 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Blisko mnie</span>
+                </button>
+              </div>
+            )}
             {sortedPointsWithDistance.slice(0, 40).map((item) => (
               <PointListItem
                 key={item.point.id}
@@ -1209,6 +1328,7 @@ export const App: React.FC = () => {
         isOpen={infoModalOpen}
         onClose={() => setInfoModalOpen(false)}
         manifest={manifest}
+        sendableCount={sendableTotalCount}
       />
     </div>
   );
