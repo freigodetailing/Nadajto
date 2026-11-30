@@ -1,33 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#2563EB"/>
+    <linearGradient id="bg-grad" x1="4" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="55%" stop-color="#2563EB"/>
       <stop offset="100%" stop-color="#1D4ED8"/>
     </linearGradient>
-    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    <linearGradient id="top-sheen" x1="24" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
   </defs>
 
-  <!-- App icon background — zaokrąglony kwadrat -->
-  <rect width="48" height="48" rx="11" fill="url(#bg)"/>
-  <rect width="48" height="48" rx="11" fill="url(#shine)"/>
+  <!-- Tło ikony aplikacji -->
+  <rect width="48" height="48" rx="12" fill="url(#bg-grad)"/>
+  <rect x="0.75" y="0.75" width="46.5" height="46.5" rx="11.25" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5"/>
+  <rect width="48" height="48" rx="12" fill="url(#top-sheen)"/>
 
-  <!-- Pin lokalizacji — górna połowa -->
-  <path d="M24 7 C18.5 7 14 11.5 14 17.1 C14 22.4 20.5 30.4 23.1 33.4 C23.6 34 24.4 34 24.9 33.4 C27.5 30.4 34 22.4 34 17.1 C34 11.5 29.5 7 24 7Z"
-        fill="white" opacity="0.95"/>
+  <!-- Izometryczna paczka 3D (duża, czytelna od 16px do 512px) -->
+  <!-- Górna ścianka -->
+  <path d="M24 10.5 L37 17.5 L24 24.5 L11 17.5 Z" fill="#FFFFFF"/>
+  <!-- Lewa ścianka -->
+  <path d="M11 17.5 L24 24.5 L24 38.5 L11 31.5 Z" fill="#E0EDFF"/>
+  <!-- Prawa ścianka -->
+  <path d="M37 17.5 L24 24.5 L24 38.5 L37 31.5 Z" fill="#BFD7FE"/>
 
-  <!-- Paczka wewnątrz pinu -->
-  <!-- Box body -->
-  <rect x="20" y="13.5" width="8" height="7" rx="1" fill="#2563EB"/>
-  <!-- Box lid -->
-  <rect x="19.2" y="12" width="9.6" height="2.2" rx="0.8" fill="#1D4ED8"/>
-  <!-- Box ribbon horizontal -->
-  <rect x="23.3" y="12" width="1.4" height="8.5" rx="0.5" fill="white" opacity="0.9"/>
-  <!-- Box ribbon vertical -->
-  <rect x="20" y="16.5" width="8" height="1.3" rx="0.5" fill="white" opacity="0.9"/>
+  <!-- Taśma pakowa / zakładka nadania na górze paczki -->
+  <path d="M17.5 14 L30.5 21 L27.3 22.7 L14.3 15.7 Z" fill="#93C5FD" fill-opacity="0.7"/>
+  <!-- Zgięcie przednie taśmy -->
+  <path d="M27.3 22.7 L30.5 21 L30.5 25.5 L27.3 27.2 Z" fill="#60A5FA" fill-opacity="0.85"/>
 
-  <!-- Pin point -->
-  <circle cx="24" cy="36" r="1.5" fill="white" opacity="0.5"/>
+  <!-- Wyraźne krawędzie rozdzielające płaszczyzny -->
+  <path d="M11 17.5 L24 24.5 L37 17.5 M24 24.5 L24 38.5" stroke="#1D4ED8" stroke-opacity="0.22" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Znacznik punktu lokalizacji (prawy dolny róg paczki) -->
+  <circle cx="35.5" cy="34.5" r="6.2" fill="#1D4ED8"/>
+  <circle cx="35.5" cy="34.5" r="5" fill="#FFFFFF"/>
+  <circle cx="35.5" cy="34.5" r="2.4" fill="#2563EB"/>
 </svg>
