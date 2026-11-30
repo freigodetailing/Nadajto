@@ -293,7 +293,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     <section
       ref={sheetRef}
       aria-label="Panel punktów paczkowych"
-      className={`fixed left-0 right-0 z-30 bottom-[calc(60px+env(safe-area-inset-bottom,0px))] bg-white rounded-t-[26px] shadow-[0_-8px_32px_rgba(15,23,42,0.12)] border-t border-slate-200/90 flex flex-col md:hidden will-change-[height] ${
+      className={`fixed left-0 right-0 z-30 bottom-[calc(60px+env(safe-area-inset-bottom,0px))] bg-white rounded-t-2xl shadow-[0_-8px_28px_rgba(15,23,42,0.10)] border-t border-slate-200/85 flex flex-col md:hidden will-change-[height] ${
         isDraggingUI
           ? ''
           : `transition-[height] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${heightClasses[state]}`

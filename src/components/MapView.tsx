@@ -871,14 +871,14 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
       <div
         role="group"
         aria-label="Tryb widoku mapy"
-        className="hidden md:flex absolute top-3.5 right-3.5 z-10 items-center bg-white/95 backdrop-blur-md rounded-2xl p-1 shadow-[0_4px_20px_rgba(15,23,42,0.12)] border border-slate-200/90 text-xs font-bold pointer-events-auto"
+        className="hidden md:flex absolute top-3.5 right-3.5 z-10 items-center bg-white/95 backdrop-blur-md rounded-xl p-1 shadow-sm border border-slate-200/85 text-xs font-semibold pointer-events-auto"
       >
         <button
           type="button"
           onClick={() => setIsSatellite(false)}
           aria-pressed={!isSatellite}
-          className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-            !isSatellite ? 'bg-blue-600 text-white shadow-xs' : 'text-zinc-700 hover:bg-slate-100'
+          className={`h-8 px-3 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+            !isSatellite ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
           <MapIcon className="w-3.5 h-3.5 stroke-[1.8]" aria-hidden="true" />
@@ -888,8 +888,8 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
           type="button"
           onClick={() => setIsSatellite(true)}
           aria-pressed={isSatellite}
-          className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-            isSatellite ? 'bg-blue-600 text-white shadow-xs' : 'text-zinc-700 hover:bg-slate-100'
+          className={`h-8 px-3 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+            isSatellite ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
           <Globe className="w-3.5 h-3.5 stroke-[1.8]" aria-hidden="true" />
@@ -905,13 +905,13 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
           disabled={isLocating}
           aria-label="Wycentruj mapę na mojej lokalizacji GPS"
           title="Moja lokalizacja GPS"
-          className="hidden md:flex absolute bottom-[138px] right-[10px] z-10 w-[30px] h-[30px] bg-white hover:bg-slate-50 active:bg-slate-100 text-zinc-800 rounded-[10px] shadow-[0_2px_10px_rgba(15,23,42,0.15)] border border-slate-200/90 items-center justify-center transition-colors cursor-pointer disabled:opacity-60 pointer-events-auto"
+          className="hidden md:flex absolute bottom-[138px] right-[10px] z-10 w-[30px] h-[30px] bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 rounded-lg shadow-sm border border-slate-200/90 items-center justify-center transition-colors cursor-pointer disabled:opacity-60 pointer-events-auto"
         >
           {isLocating ? (
             <Loader2 className="w-4 h-4 text-blue-600 animate-spin" aria-hidden="true" />
           ) : (
             <Crosshair
-              className={`w-4 h-4 ${userLocation ? 'text-blue-600' : 'text-zinc-700'}`}
+              className={`w-4 h-4 ${userLocation ? 'text-blue-600' : 'text-slate-700'}`}
               aria-hidden="true"
             />
           )}
@@ -919,9 +919,9 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
       )}
 
       {/* 3. Desktop: Dyskretna pigułka liczby punktów w lewym dolnym rogu */}
-      <div className="hidden md:flex absolute bottom-9 left-2.5 z-10 items-center gap-1.5 bg-white/92 backdrop-blur-md px-3 py-1.5 rounded-xl shadow-sm border border-slate-200/80 text-[11px] font-bold text-zinc-700 pointer-events-none tabular-nums">
+      <div className="hidden md:flex absolute bottom-9 left-2.5 z-10 h-8 items-center gap-1.5 bg-white/92 backdrop-blur-md px-3 rounded-lg shadow-xs border border-slate-200/80 text-xs font-semibold text-slate-700 pointer-events-none tabular-nums">
         <span className="w-2 h-2 rounded-full bg-emerald-500" />
-        <span>Widoczne punkty: {points.length.toLocaleString('pl-PL')}</span>
+        <span>{points.length.toLocaleString('pl-PL')} punktów</span>
       </div>
 
       {/* 4. Mobile: Pływające kontrolki mapy (Warstwa satelitarna + GPS) po prawej ponad arkuszem */}
@@ -934,7 +934,7 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
         style={{
           bottom:
             mobileSheetState === 'half'
-              ? 'calc(60px + min(49dvh, 420px) + 12px + env(safe-area-inset-bottom, 0px))'
+              ? 'calc(60px + min(50dvh, 430px) + 12px + env(safe-area-inset-bottom, 0px))'
               : 'calc(60px + 74px + 12px + env(safe-area-inset-bottom, 0px))',
         }}
       >
@@ -944,10 +944,10 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
           aria-label={isSatellite ? 'Przełącz na widok mapy' : 'Przełącz na widok satelity'}
           aria-pressed={isSatellite}
           title={isSatellite ? 'Widok mapy' : 'Widok satelitarny'}
-          className={`touch-target w-11 h-11 rounded-2xl shadow-[0_6px_20px_rgba(15,23,42,0.16)] border flex items-center justify-center transition-all cursor-pointer active:scale-95 ${
+          className={`touch-target w-11 h-11 rounded-xl shadow-[0_4px_16px_rgba(15,23,42,0.12)] border flex items-center justify-center transition-colors cursor-pointer ${
             isSatellite
-              ? 'bg-blue-600 text-white border-blue-600'
-              : 'bg-white/96 backdrop-blur-md text-zinc-700 border-slate-200/90 hover:bg-white'
+              ? 'bg-blue-50 text-blue-700 border-blue-300'
+              : 'bg-white/96 backdrop-blur-md text-slate-700 border-slate-200/85 hover:bg-white'
           }`}
         >
           <Layers className="w-5 h-5" aria-hidden="true" />
@@ -960,7 +960,7 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
             disabled={isLocating}
             aria-label="Moja lokalizacja GPS"
             title="Moja lokalizacja GPS"
-            className="touch-target w-11 h-11 bg-white/96 backdrop-blur-md active:bg-slate-50 text-zinc-800 rounded-2xl shadow-[0_6px_20px_rgba(15,23,42,0.16)] border border-slate-200/90 flex items-center justify-center transition-all cursor-pointer active:scale-95 disabled:opacity-60"
+            className="touch-target w-11 h-11 bg-white/96 backdrop-blur-md active:bg-slate-50 text-slate-700 rounded-xl shadow-[0_4px_16px_rgba(15,23,42,0.12)] border border-slate-200/85 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60"
           >
             {isLocating ? (
               <Loader2 className="w-5 h-5 text-blue-600 animate-spin" aria-hidden="true" />

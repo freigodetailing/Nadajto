@@ -165,14 +165,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   return (
     <div ref={containerRef} className="relative w-full">
       <div
-        className={`relative flex items-center bg-white rounded-2xl border transition-all ${
+        className={`relative flex items-center bg-white rounded-xl border transition-all h-11 ${
           floating
-            ? 'h-12 border-slate-200/90 shadow-[0_8px_28px_rgba(15,23,42,0.14)] backdrop-blur-md bg-white/97'
-            : 'h-11 border-slate-200/90 shadow-2xs'
+            ? 'border-slate-200/90 shadow-[0_6px_24px_rgba(15,23,42,0.12)] backdrop-blur-md bg-white/97'
+            : 'border-slate-200/85 shadow-2xs'
         } focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20`}
       >
         <Search
-          className="ml-3.5 w-4.5 h-4.5 text-zinc-400 shrink-0 pointer-events-none"
+          className="ml-3 w-4 h-4 text-slate-400 shrink-0 pointer-events-none"
           aria-hidden="true"
         />
 
@@ -182,16 +182,16 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setIsOpen(true)}
-          placeholder="Wpisz adres, kod punktu lub miasto..."
+          placeholder="Wpisz adres lub kod punktu"
           aria-label="Wpisz adres, kod pocztowy lub nazwę punktu w Polsce"
-          className="flex-1 min-w-0 h-full px-2.5 bg-transparent text-[13px] font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
+          className="flex-1 min-w-0 h-full px-2.5 bg-transparent text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
         />
 
         <div className="flex items-center gap-1 pr-1.5 shrink-0">
           {query.length === 0 && !isOpen && (
             <kbd
               aria-hidden="true"
-              className="hidden md:inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold text-zinc-400 bg-slate-100 border border-slate-200 rounded-md mr-0.5"
+              className="hidden md:inline-flex items-center justify-center px-1.5 h-5 text-[11px] font-semibold text-slate-400 bg-slate-100 border border-slate-200 rounded-md mr-0.5"
             >
               /
             </kbd>
@@ -206,7 +206,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               type="button"
               onClick={handleClear}
               aria-label="Wyczyść wyszukiwanie"
-              className="hit-expand p-1.5 text-zinc-400 hover:text-zinc-700 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+              className="hit-expand w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -222,13 +222,13 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             }}
             disabled={isLocating}
             aria-label="Moja lokalizacja GPS"
-            title="Użyj mojej lokalizacji GPS"
-            className="hit-expand flex items-center gap-1 px-2.5 h-8.5 text-xs font-bold bg-slate-100 hover:bg-blue-50 hover:text-blue-700 active:bg-blue-100 text-zinc-800 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+            title="Moja lokalizacja GPS"
+            className="hit-expand flex items-center gap-1.5 px-2.5 h-8 text-xs font-semibold bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
           >
             {isLocating ? (
-              <Loader2 className="w-4 h-4 animate-spin text-blue-600" aria-hidden="true" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" aria-hidden="true" />
             ) : (
-              <Crosshair className="w-4 h-4 text-blue-600" aria-hidden="true" />
+              <Crosshair className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
             )}
             <span className="hidden sm:inline">GPS</span>
           </button>
@@ -237,10 +237,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
       {/* Menu podpowiedzi */}
       {isOpen && (
-        <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-[0_16px_40px_rgba(15,23,42,0.16)] border border-slate-200/90 overflow-hidden z-50 text-xs text-zinc-800 divide-y divide-slate-100 max-h-[min(65dvh,420px)] overflow-y-auto overscroll-contain thin-scrollbar">
-          {/* Menu startowe: GPS + szybkie miasta */}
+        <div className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-xl shadow-[0_14px_36px_rgba(15,23,42,0.14)] border border-slate-200/90 overflow-hidden z-50 text-xs text-slate-800 divide-y divide-slate-100 max-h-[min(65dvh,420px)] overflow-y-auto overscroll-contain thin-scrollbar">
+          {/* Menu startowe: GPS + miasta */}
           {showQuickMenu && (
-            <div className="p-3 space-y-3">
+            <div className="p-2.5 space-y-2.5">
               <button
                 type="button"
                 onClick={() => {
@@ -248,20 +248,15 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                   inputRef.current?.blur();
                   onLocateUser();
                 }}
-                className="w-full touch-target flex items-center gap-3 p-2.5 rounded-xl bg-blue-50/70 hover:bg-blue-50 border border-blue-100 text-left font-bold text-zinc-900 transition-colors cursor-pointer"
+                className="w-full h-11 flex items-center gap-2.5 px-3 rounded-xl bg-blue-50/75 hover:bg-blue-50 border border-blue-200/70 text-left font-semibold text-blue-800 transition-colors cursor-pointer"
               >
-                <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                  <Navigation className="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div>
-                  <div className="text-xs font-extrabold text-blue-950">Użyj mojej lokalizacji GPS</div>
-                  <div className="text-[11px] text-blue-700/80 font-medium">Pokaż najbliższe punkty w okolicy</div>
-                </div>
+                <Navigation className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
+                <span className="text-xs font-semibold">Moja lokalizacja GPS</span>
               </button>
 
               <div>
-                <span className="text-[10px] font-extrabold text-zinc-400 uppercase tracking-wider block mb-2 px-1">
-                  Popularne miasta w Polsce
+                <span className="text-[11px] font-semibold text-slate-400 block mb-1.5 px-1">
+                  Miasta
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {POPULAR_CITIES.map((c) => (
@@ -274,7 +269,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                         inputRef.current?.blur();
                         onSelectCoordinates(c.lat, c.lng, c.name);
                       }}
-                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200/80 active:bg-slate-200 rounded-xl text-xs font-semibold text-zinc-800 transition-colors cursor-pointer"
+                      className="h-8 px-2.5 bg-slate-100 hover:bg-slate-200/80 rounded-lg text-xs font-medium text-slate-700 transition-colors cursor-pointer"
                     >
                       {c.name}
                     </button>
@@ -287,9 +282,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           {/* Sekcja 1: Dopasowane kody punktów paczkowych */}
           {matchingPoints.length > 0 && (
             <div className="p-2">
-              <div className="px-2 py-1 text-[10px] font-extrabold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
-                <span>Punkty i automaty</span>
-                <span className="text-zinc-400 font-medium lowercase">kliknij lub kopiuj kod</span>
+              <div className="px-2 py-1 text-[11px] font-semibold text-slate-400">
+                Punkty
               </div>
               <div className="space-y-1">
                 {matchingPoints.map((point) => {
@@ -303,20 +297,20 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                       <button
                         type="button"
                         onClick={() => handleSelectLocalPoint(point)}
-                        className="flex-1 flex items-center gap-2.5 px-2 py-1.5 text-left min-w-0 cursor-pointer rounded-xl focus-visible:bg-slate-100"
+                        className="flex-1 flex items-center gap-2.5 px-2 py-1.5 text-left min-w-0 cursor-pointer rounded-lg focus-visible:bg-slate-100"
                       >
                         <CarrierBadge carrier={point.carrier} size="sm" className="w-7 h-7 rounded-lg shrink-0" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-mono font-extrabold text-zinc-950 text-xs shrink-0">
+                            <span className="font-mono font-bold text-slate-900 text-xs shrink-0">
                               {point.code}
                             </span>
-                            <span className="text-zinc-500 text-[11px] truncate">
+                            <span className="text-slate-500 text-xs truncate">
                               {CARRIER_CONFIG[point.carrier].shortName}
                             </span>
                           </div>
-                          <div className="text-[11px] text-zinc-600 truncate">
-                            {point.name} • {point.city}
+                          <div className="text-xs text-slate-600 truncate">
+                            {point.name} · {point.city}
                           </div>
                         </div>
                       </button>
@@ -325,16 +319,16 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                         type="button"
                         onClick={(e) => handleCopyCodeDirect(e, point)}
                         aria-label={`Kopiuj kod ${point.code}`}
-                        className={`shrink-0 flex items-center gap-1 px-2.5 py-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                        className={`shrink-0 flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                           isCopied
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-slate-100 text-zinc-700 hover:bg-blue-50 hover:text-blue-700'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700'
                         }`}
                       >
                         {isCopied ? (
                           <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
                         ) : (
-                          <Copy className="w-3.5 h-3.5 text-zinc-500" aria-hidden="true" />
+                          <Copy className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                         )}
                         <span>{isCopied ? 'Skopiowano' : 'Kopiuj'}</span>
                       </button>
@@ -348,8 +342,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           {/* Sekcja 2: Propozycje adresów Photon */}
           {suggestions.length > 0 && (
             <div className="p-2">
-              <div className="px-2 py-1 text-[10px] font-extrabold text-zinc-400 uppercase tracking-wider">
-                Adresy i miejscowości
+              <div className="px-2 py-1 text-[11px] font-semibold text-slate-400">
+                Adresy
               </div>
               <div className="space-y-0.5">
                 {suggestions.map((item, idx) => (
@@ -357,13 +351,13 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                     key={`${item.lat}-${item.lng}-${idx}`}
                     type="button"
                     onClick={() => handleSelectSuggestion(item)}
-                    className="w-full touch-target flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-slate-50 active:bg-slate-100 transition-colors cursor-pointer text-left"
+                    className="w-full h-11 flex items-center gap-2.5 px-2.5 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer text-left"
                   >
                     <MapPin className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
                     <div className="min-w-0">
-                      <div className="font-bold text-zinc-900 truncate">{item.title}</div>
+                      <div className="font-semibold text-slate-900 truncate">{item.title}</div>
                       {item.subtitle && (
-                        <div className="text-[11px] text-zinc-500 truncate">{item.subtitle}</div>
+                        <div className="text-xs text-slate-500 truncate">{item.subtitle}</div>
                       )}
                     </div>
                   </button>
@@ -373,8 +367,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           )}
 
           {!isLoading && query.trim().length >= 2 && matchingPoints.length === 0 && suggestions.length === 0 && (
-            <div className="p-5 text-center text-zinc-500 text-xs">
-              Nie znaleziono adresu ani punktu o nazwie „{query.trim()}”
+            <div className="p-4 text-center text-slate-500 text-xs">
+              Brak wyników dla „{query.trim()}”
             </div>
           )}
         </div>

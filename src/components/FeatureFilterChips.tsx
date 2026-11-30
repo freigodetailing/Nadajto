@@ -48,8 +48,8 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
 
   if (variant === 'modal') {
     const kindOptions: { key: keyof FilterState; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-      { key: 'onlyAutomaty', label: 'Automaty paczkowe', icon: Package },
-      { key: 'onlyPunkty', label: 'Punkty partnerskie i sklepy', icon: Store },
+      { key: 'onlyAutomaty', label: 'Automaty', icon: Package },
+      { key: 'onlyPunkty', label: 'Punkty partnerskie', icon: Store },
       { key: 'onlyPlacowki', label: 'Placówki pocztowe', icon: Building2 },
     ];
 
@@ -59,20 +59,20 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
       icon: React.ComponentType<{ className?: string }>;
       badge?: number;
     }[] = [
-      { key: 'only247', label: 'Czynne całodobowo 24/7', icon: Clock },
-      { key: 'onlyCanSend', label: 'Możliwość nadania paczki', icon: Send },
-      { key: 'onlyLabelFree', label: 'Nadanie bez etykiety (QR)', icon: QrCode },
-      { key: 'onlyCard', label: 'Płatność kartą / BLIK', icon: CreditCard },
-      { key: 'onlyFavorites', label: 'Tylko ulubione punkty', icon: Heart, badge: favoriteCount },
+      { key: 'only247', label: 'Całodobowe 24/7', icon: Clock },
+      { key: 'onlyCanSend', label: 'Nadanie paczki', icon: Send },
+      { key: 'onlyLabelFree', label: 'Bez etykiety', icon: QrCode },
+      { key: 'onlyCard', label: 'Karta / BLIK', icon: CreditCard },
+      { key: 'onlyFavorites', label: 'Ulubione', icon: Heart, badge: favoriteCount },
     ];
 
     return (
-      <div className="space-y-5">
-        <div className="space-y-2.5">
-          <h4 className="text-xs font-extrabold uppercase tracking-wider text-zinc-500">
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <h4 className="text-xs font-semibold text-slate-500">
             Rodzaj punktu
           </h4>
-          <div className="grid grid-cols-1 gap-2">
+          <div className="grid grid-cols-1 gap-1.5">
             {kindOptions.map((opt) => {
               const Icon = opt.icon;
               const active = filters[opt.key];
@@ -82,9 +82,9 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
                   type="button"
                   onClick={() => toggle(opt.key)}
                   aria-pressed={active}
-                  className={`touch-target flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
+                  className={`h-11 flex items-center justify-between px-3.5 rounded-xl text-[13px] font-medium border transition-colors cursor-pointer ${
                     active
-                      ? 'bg-blue-50/90 text-blue-800 border-blue-300 shadow-2xs'
+                      ? 'bg-blue-50/90 text-blue-800 border-blue-300'
                       : 'bg-slate-50/75 text-slate-700 border-slate-200/75 hover:bg-slate-100/80'
                   }`}
                 >
@@ -93,7 +93,7 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
                     <span>{opt.label}</span>
                   </span>
                   <span
-                    className={`w-5 h-5 rounded-full border flex items-center justify-center text-[10px] ${
+                    className={`w-5 h-5 rounded-full border flex items-center justify-center text-[11px] ${
                       active ? 'bg-blue-600 text-white border-blue-600 font-bold' : 'border-slate-300 bg-white'
                     }`}
                   >
@@ -105,11 +105,11 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
           </div>
         </div>
 
-        <div className="space-y-2.5">
-          <h4 className="text-xs font-extrabold uppercase tracking-wider text-zinc-500">
-            Dostępność i funkcje
+        <div className="space-y-2">
+          <h4 className="text-xs font-semibold text-slate-500">
+            Dostępność i usługi
           </h4>
-          <div className="grid grid-cols-1 gap-2">
+          <div className="grid grid-cols-1 gap-1.5">
             {featureOptions.map((opt) => {
               const Icon = opt.icon;
               const active = filters[opt.key];
@@ -119,11 +119,11 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
                   type="button"
                   onClick={() => toggle(opt.key)}
                   aria-pressed={active}
-                  className={`touch-target flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
+                  className={`h-11 flex items-center justify-between px-3.5 rounded-xl text-[13px] font-medium border transition-colors cursor-pointer ${
                     active
                       ? opt.key === 'onlyFavorites'
-                        ? 'bg-rose-50 text-rose-800 border-rose-300 shadow-2xs'
-                        : 'bg-blue-50/90 text-blue-800 border-blue-300 shadow-2xs'
+                        ? 'bg-rose-50 text-rose-800 border-rose-300'
+                        : 'bg-blue-50/90 text-blue-800 border-blue-300'
                       : 'bg-slate-50/75 text-slate-700 border-slate-200/75 hover:bg-slate-100/80'
                   }`}
                 >
@@ -142,7 +142,7 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
                     <span>{opt.label}</span>
                     {opt.badge !== undefined && opt.badge > 0 && (
                       <span
-                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`px-1.5 py-0.5 rounded-full text-[11px] font-semibold ${
                           active ? 'bg-rose-200/70 text-rose-800' : 'bg-rose-100 text-rose-700'
                         }`}
                       >
@@ -151,7 +151,7 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
                     )}
                   </span>
                   <span
-                    className={`w-5 h-5 rounded-full border flex items-center justify-center text-[10px] ${
+                    className={`w-5 h-5 rounded-full border flex items-center justify-center text-[11px] ${
                       active
                         ? opt.key === 'onlyFavorites'
                           ? 'bg-rose-500 text-white border-rose-500 font-bold'
@@ -170,7 +170,7 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
     );
   }
 
-  // Wariant compact/pills do panelu bocznego (Desktop)
+  // Wariant compact/pills do panelu bocznego (Desktop) — równa wysokość h-8 i jednolita typografia text-xs
   const pillItems: {
     key: keyof FilterState;
     label: string;
@@ -200,12 +200,12 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
               type="button"
               onClick={() => toggle(item.key)}
               aria-pressed={active}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11.5px] font-semibold transition-all border cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer ${
                 active
                   ? isFav
-                    ? 'bg-rose-50 text-rose-700 border-rose-200 shadow-2xs'
-                    : 'bg-blue-50/90 text-blue-700 border-blue-200/90 shadow-2xs'
-                  : 'bg-slate-50/80 text-slate-700 border-slate-200/75 hover:bg-slate-100/80 hover:border-slate-300/80'
+                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                    : 'bg-blue-50/90 text-blue-700 border-blue-200/90'
+                  : 'bg-slate-50/80 text-slate-700 border-slate-200/75 hover:bg-slate-100/80'
               }`}
             >
               <Icon
@@ -222,8 +222,8 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
               <span>{item.label}</span>
               {item.badge !== undefined && item.badge > 0 && (
                 <span
-                  className={`px-1.5 rounded-full text-[10px] font-black leading-tight ${
-                    active ? 'bg-rose-200/80 text-rose-800' : 'bg-slate-100 text-zinc-700'
+                  className={`px-1.5 rounded-full text-[11px] font-semibold leading-tight ${
+                    active ? 'bg-rose-200/80 text-rose-800' : 'bg-slate-200/70 text-slate-700'
                   }`}
                 >
                   {item.badge}
@@ -237,7 +237,7 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11.5px] font-bold text-zinc-600 hover:text-zinc-900 bg-slate-100 hover:bg-slate-200/80 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
             <span>Wyczyść</span>

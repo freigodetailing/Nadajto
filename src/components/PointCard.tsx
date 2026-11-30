@@ -17,7 +17,7 @@ import {
   toggleFavoritePoint,
   getGoogleMapsNavigationUrl,
 } from '../services/clipboard';
-import { formatDistance, formatWalkingTime } from '../services/geolocation';
+import { formatDistance } from '../services/geolocation';
 import { CarrierBadge } from './CarrierBadge';
 
 interface PointCardProps {
@@ -58,8 +58,8 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
     setCopiedAddress(false);
   }, [initialPoint]);
 
-  // Pobranie oficjalnego zdjęcia z oficjalnego CDN przewoźnika (InPost automaty + PaczkoPunkty),
-  // a dla pozostałych przewoźników bez API zdjęciowego wyświetlenie punktu czysto bez zaślepki
+  // Oficjalne zdjęcie przewoźnika (InPost automaty + PaczkoPunkty),
+  // a dla pozostałych przewoźników bez API zdjęciowego czysta karta bez zaślepki
   const pointPhotoUrl = useMemo(() => {
     if (activePoint.imageUrl) return activePoint.imageUrl;
     if (activePoint.carrier === 'inpost' && activePoint.code) {
@@ -75,14 +75,23 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
 
   const kindLabel =
     activePoint.kind === 'automat'
-      ? 'Automat paczkowy'
+      ? 'Automat'
       : activePoint.kind === 'placowka_pocztowa'
-      ? 'Placówka pocztowa'
-      : 'Punkt partnerski';
+      ? 'Placówka'
+      : 'Punkt';
 
   const hoursText = activePoint.is247
-    ? 'Czynny 24/7'
+    ? '24/7'
     : activePoint.openingHours || 'Godziny standardowe';
+
+  const distanceText = useMemo(() => {
+    if (distanceKm === undefined) return null;
+    if (distanceKm <= 5) {
+      const mins = Math.max(1, Math.round((distanceKm / 4.5) * 60));
+      return `${formatDistance(distanceKm)} · ${mins} min`;
+    }
+    return formatDistance(distanceKm);
+  }, [distanceKm]);
 
   const handleCopyCode = () => {
     const textToCopy = activePoint.code || formattedAddress;
@@ -96,7 +105,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
   const handleCopyAddress = () => {
     if (copyToClipboard(formattedAddress)) {
       setCopiedAddress(true);
-      onNotify('Skopiowano adres punktu do schowka');
+      onNotify('Skopiowano adres punktu');
       setTimeout(() => setCopiedAddress(false), 2000);
     }
   };
@@ -112,17 +121,17 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `PaczkoMapa: ${activePoint.name}`,
+          title: activePoint.name,
           text: shareText,
           url: window.location.href,
         });
         return;
       } catch {
-        // Anulowano lub niedostępne — fallback do schowka
+        // Fallback do schowka
       }
     }
     if (copyToClipboard(`${shareText}\n${window.location.href}`)) {
-      onNotify('Skopiowano dane punktu do schowka');
+      onNotify('Skopiowano link do punktu');
     }
   };
 
@@ -130,24 +139,24 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
     <div
       className={
         isMobileModal
-          ? 'flex flex-col gap-2.5 text-zinc-900 pb-2'
-          : 'bg-white rounded-3xl p-5 shadow-sm border border-slate-200/90 flex flex-col gap-4 text-zinc-900'
+          ? 'flex flex-col gap-2.5 text-slate-900 pb-2'
+          : 'bg-white rounded-2xl p-4 shadow-xs border border-slate-200/85 flex flex-col gap-3.5 text-slate-900'
       }
     >
-      {/* 1. Górny pasek powrotu (tylko Desktop) */}
+      {/* 1. Górny pasek akcji (Desktop) */}
       {!isMobileModal && (
-        <div className="flex items-center justify-between gap-2 pb-1 border-b border-slate-100">
+        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
           {onClose ? (
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-zinc-950 px-2 py-1.5 -ml-2 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer min-h-[38px]"
+              className="inline-flex items-center gap-1.5 h-8 text-xs font-semibold text-slate-600 hover:text-slate-900 px-2 -ml-2 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Powrót do listy</span>
             </button>
           ) : (
-            <span className="text-xs font-semibold text-zinc-500">Szczegóły punktu</span>
+            <span className="text-xs font-semibold text-slate-500">Szczegóły</span>
           )}
 
           <div className="flex items-center gap-1 ml-auto">
@@ -156,7 +165,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
               onClick={handleShare}
               aria-label="Udostępnij punkt"
               title="Udostępnij punkt"
-              className="touch-target w-9 h-9 rounded-full hover:bg-slate-100 text-zinc-500 hover:text-zinc-900 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
             >
               <Share2 className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -166,16 +175,14 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
               onClick={handleToggleFav}
               aria-label={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
               title={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
-              className={`touch-target w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                 isFavorite
                   ? 'bg-rose-50 text-rose-600'
-                  : 'hover:bg-slate-100 text-zinc-500 hover:text-rose-600'
+                  : 'hover:bg-slate-100 text-slate-500 hover:text-rose-600'
               }`}
             >
               <Heart
-                className={`w-4.5 h-4.5 transition-transform active:scale-125 ${
-                  isFavorite ? 'fill-rose-500 text-rose-500' : ''
-                }`}
+                className={`w-4 h-4 ${isFavorite ? 'fill-rose-500 text-rose-500' : ''}`}
                 aria-hidden="true"
               />
             </button>
@@ -183,13 +190,13 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
         </div>
       )}
 
-      {/* 2. Przełącznik wielu przewoźników w punkcie zbiorczym */}
+      {/* 2. Przełącznik sieci w punkcie wspólnym */}
       {hasMultipleCarriers && (
-        <div className="rounded-2xl bg-slate-50/75 border border-slate-200/60 p-2.5 space-y-2">
-          <div className="text-[11px] font-semibold text-slate-600 px-0.5">
-            Wspólny punkt ({allPointsAtLocation.length} sieci kurierskich)
+        <div className="rounded-xl bg-slate-50/80 border border-slate-200/70 p-2.5 space-y-2">
+          <div className="text-xs font-semibold text-slate-600">
+            Przewoźnicy w tym miejscu ({allPointsAtLocation.length})
           </div>
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x-row pb-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x-row">
             {allPointsAtLocation.map((p) => {
               const isPActive = p.id === activePoint.id;
               return (
@@ -200,10 +207,10 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
                     setActivePoint(p);
                     if (onSelectPoint) onSelectPoint(p);
                   }}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shrink-0 min-h-[38px] ${
+                  className={`flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
                     isPActive
-                      ? 'bg-blue-50 text-blue-800 border-blue-300 shadow-2xs'
-                      : 'bg-white/90 text-slate-700 border-slate-200/75 hover:bg-white'
+                      ? 'bg-blue-50 text-blue-800 border-blue-300'
+                      : 'bg-white text-slate-700 border-slate-200/80 hover:bg-slate-100'
                   }`}
                 >
                   <CarrierBadge carrier={p.carrier} size="sm" />
@@ -215,12 +222,12 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
         </div>
       )}
 
-      {/* 3. Czysta sekcja Hero: logo przewoźnika, nazwa i pojedyncza czytelna linia informacji */}
+      {/* 3. Sekcja główna */}
       <div className="flex items-start gap-3">
         <CarrierBadge carrier={activePoint.carrier} size="xl" />
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="font-extrabold text-[16.5px] sm:text-[17.5px] text-zinc-950 leading-snug break-words">
+            <h3 className="font-bold text-base text-slate-900 leading-snug break-words">
               {activePoint.name}
             </h3>
 
@@ -229,80 +236,82 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
                 type="button"
                 onClick={handleToggleFav}
                 aria-label={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
-                className={`touch-target w-11 h-11 -mr-1.5 -mt-1.5 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                className={`touch-target w-9 h-9 -mr-1 -mt-1 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                   isFavorite
                     ? 'bg-rose-50 text-rose-600'
-                    : 'text-zinc-500 hover:bg-slate-100 hover:text-rose-600'
+                    : 'text-slate-500 hover:bg-slate-100 hover:text-rose-600'
                 }`}
               >
                 <Heart
-                  className={`w-5 h-5 transition-transform active:scale-125 ${
-                    isFavorite ? 'fill-rose-500 text-rose-500' : ''
-                  }`}
+                  className={`w-4.5 h-4.5 ${isFavorite ? 'fill-rose-500 text-rose-500' : ''}`}
                   aria-hidden="true"
                 />
               </button>
             )}
           </div>
 
-          <p className="text-[12.5px] text-zinc-600 mt-1 leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <span className="font-semibold text-zinc-800">{carrier.shortName}</span>
-            <span className="text-zinc-300" aria-hidden="true">·</span>
-            <span className={activePoint.is247 ? 'text-emerald-700 font-semibold' : 'text-zinc-700 font-medium'}>
+          <p className="text-xs text-slate-600 mt-1 leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <span className="font-semibold text-slate-800">{carrier.shortName}</span>
+            {activePoint.code && (
+              <>
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <span className="font-mono font-semibold text-slate-700">{activePoint.code}</span>
+              </>
+            )}
+            <span className="text-slate-300" aria-hidden="true">·</span>
+            <span className={activePoint.is247 ? 'text-emerald-700 font-semibold' : 'text-slate-700 font-medium'}>
               {hoursText}
             </span>
-            {distanceKm !== undefined && (
+            {distanceText && (
               <>
-                <span className="text-zinc-300" aria-hidden="true">·</span>
-                <span className="text-blue-700 font-semibold tabular-nums">
-                  {formatDistance(distanceKm)} ({formatWalkingTime(distanceKm)})
-                </span>
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <span className="text-blue-700 font-semibold tabular-nums">{distanceText}</span>
               </>
             )}
           </p>
         </div>
       </div>
 
-      {/* 4. Przejrzysty wiersz adresu */}
-      <div className="flex items-center justify-between gap-3 py-1.5 border-y border-slate-100">
-        <span className="text-[13.5px] font-medium text-zinc-700 leading-snug break-words min-w-0">
+      {/* 4. Wiersz adresu */}
+      <div className="flex items-center justify-between gap-3 py-2 border-y border-slate-100">
+        <span className="text-xs font-medium text-slate-700 leading-snug break-words min-w-0">
           {formattedAddress}
         </span>
         <button
           type="button"
           onClick={handleCopyAddress}
           aria-label="Kopiuj adres punktu"
-          className={`shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+          className={`shrink-0 h-8 px-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
             copiedAddress
               ? 'bg-emerald-50 text-emerald-700'
-              : 'text-blue-600 hover:bg-blue-50 active:bg-blue-100'
+              : 'text-blue-600 hover:bg-blue-50'
           }`}
         >
           {copiedAddress ? 'Skopiowano' : 'Kopiuj adres'}
         </button>
       </div>
 
-      {/* 5. Główne akcje pod kciukiem */}
+      {/* 5. Główne akcje o identycznej wysokości h-11, zaokrągleniu i wielkości napisu */}
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={handleCopyCode}
           aria-label="Kopiuj kod punktu"
-          className={`flex-1 touch-target min-h-[48px] flex items-center justify-center gap-2 py-3 px-4 rounded-2xl font-bold text-sm shadow-sm transition-all cursor-pointer active:scale-[0.99] ${
+          className={`flex-1 h-11 px-3 rounded-xl font-semibold text-[13px] whitespace-nowrap flex items-center justify-center gap-2 transition-colors cursor-pointer ${
             copiedCode
               ? 'bg-emerald-600 text-white'
-              : 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-blue-600/20'
+              : 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs'
           }`}
         >
           {copiedCode ? (
             <>
-              <Check className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
-              <span>Skopiowano kod!</span>
+              <Check className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
+              <span>Skopiowano</span>
             </>
           ) : (
             <>
               <Copy className="w-4 h-4" aria-hidden="true" />
-              <span>Kopiuj kod punktu{activePoint.code ? `: ${activePoint.code}` : ''}</span>
+              <span>Kopiuj kod punktu</span>
             </>
           )}
         </button>
@@ -313,21 +322,21 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
           rel="noopener noreferrer"
           aria-label="Wyznacz trasę w Mapach Google"
           title="Wyznacz trasę do punktu"
-          className="touch-target min-h-[48px] px-4 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-zinc-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shrink-0"
+          className="h-11 px-4 rounded-xl border border-slate-200/90 bg-slate-50/75 hover:bg-slate-100 text-slate-800 font-semibold text-[13px] whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors shrink-0"
         >
-          <Navigation className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
+          <Navigation className="w-4 h-4 text-blue-600" aria-hidden="true" />
           <span>Prowadź</span>
         </a>
       </div>
 
-      {/* 6. Zdjęcie automatu bez nakładanych etykiet tekstowych + wskazówka poniżej */}
+      {/* 6. Oficjalne zdjęcie punktu (tylko gdy dostępne) + wskazówka */}
       {pointPhotoUrl && !imageError && (
         <div className="space-y-1.5">
           <div
             onClick={() => setPhotoModalOpen(true)}
             className={`relative w-full ${
               isMobileModal ? 'h-28' : 'h-40'
-            } rounded-2xl overflow-hidden bg-slate-50 border border-slate-200/60 flex items-center justify-center group cursor-pointer`}
+            } rounded-xl overflow-hidden bg-slate-50 border border-slate-200/60 flex items-center justify-center cursor-pointer`}
           >
             <img
               src={pointPhotoUrl}
@@ -353,13 +362,13 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
                 setPhotoModalOpen(true);
               }}
               aria-label="Powiększ zdjęcie automatu"
-              className="touch-target absolute top-2 right-2 bg-slate-900/45 hover:bg-slate-900/65 backdrop-blur-sm text-white p-2 rounded-xl transition-opacity cursor-pointer flex items-center justify-center"
+              className="touch-target absolute top-2 right-2 w-9 h-9 bg-slate-900/45 hover:bg-slate-900/65 backdrop-blur-sm text-white rounded-lg transition-opacity cursor-pointer flex items-center justify-center"
             >
               <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
           {activePoint.locationHint && (
-            <p className="text-xs text-zinc-600 leading-snug px-0.5">
+            <p className="text-xs text-slate-600 leading-snug">
               {activePoint.locationHint}
             </p>
           )}
@@ -367,23 +376,25 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
       )}
 
       {(!pointPhotoUrl || imageError) && activePoint.locationHint && (
-        <p className="text-xs text-zinc-700 bg-amber-50/70 border border-amber-200/70 rounded-xl px-3 py-2 leading-snug">
+        <p className="text-xs text-slate-700 bg-amber-50/70 border border-amber-200/70 rounded-xl px-3 py-2 leading-snug">
           {activePoint.locationHint}
         </p>
       )}
 
-      {/* 7. Czyste tekstowe informacje dodatkowe bez natłoku ikon */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11.5px] font-medium text-zinc-500">
+      {/* 7. Etykiety cech punktu o jednolitej wysokości h-7 */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs font-medium text-slate-600">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="bg-slate-100 text-zinc-700 px-2.5 py-1 rounded-lg">{kindLabel}</span>
-          <span className="bg-slate-100 text-zinc-700 px-2.5 py-1 rounded-lg">
+          <span className="h-7 px-2.5 rounded-lg bg-slate-100/80 text-slate-700 inline-flex items-center">
+            {kindLabel}
+          </span>
+          <span className="h-7 px-2.5 rounded-lg bg-slate-100/80 text-slate-700 inline-flex items-center">
             {activePoint.labelFree
               ? 'Bez etykiety'
               : activePoint.canSend
-              ? 'Nadanie i odbiór'
-              : 'Tylko odbiór'}
+              ? 'Nadanie'
+              : 'Odbiór'}
           </span>
-          <span className="bg-slate-100 text-zinc-700 px-2.5 py-1 rounded-lg">
+          <span className="h-7 px-2.5 rounded-lg bg-slate-100/80 text-slate-700 inline-flex items-center">
             {activePoint.cardPayment ? 'Karta / BLIK' : 'W aplikacji'}
           </span>
         </div>
@@ -393,7 +404,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
             type="button"
             onClick={handleShare}
             aria-label="Udostępnij punkt"
-            className="text-xs font-semibold text-blue-600 hover:text-blue-700 px-2 py-1 rounded-lg hover:bg-blue-50 transition-colors cursor-pointer"
+            className="h-7 px-2 rounded-lg text-xs font-semibold text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
           >
             Udostępnij
           </button>
@@ -406,7 +417,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
           role="dialog"
           aria-modal="true"
           aria-label={`Powiększone zdjęcie punktu ${activePoint.name}`}
-          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xs flex flex-col items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex flex-col items-center justify-center p-4"
           onClick={() => setPhotoModalOpen(false)}
         >
           <div
@@ -417,7 +428,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
               type="button"
               onClick={() => setPhotoModalOpen(false)}
               aria-label="Zamknij podgląd zdjęcia"
-              className="touch-target self-end mb-2 text-white hover:text-zinc-200 px-3 py-2 cursor-pointer flex items-center gap-1.5 font-bold text-xs bg-white/15 rounded-xl hover:bg-white/25 transition-colors"
+              className="touch-target self-end mb-2 h-9 text-white hover:text-slate-200 px-3 cursor-pointer flex items-center gap-1.5 font-semibold text-xs bg-white/15 rounded-lg hover:bg-white/25 transition-colors"
             >
               <X className="w-4 h-4" aria-hidden="true" />
               <span>Zamknij</span>
@@ -425,11 +436,11 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
             <img
               src={pointPhotoUrl}
               alt={activePoint.name}
-              className="max-h-[72dvh] w-auto max-w-full rounded-2xl shadow-2xl object-contain border border-white/20"
+              className="max-h-[72dvh] w-auto max-w-full rounded-xl shadow-2xl object-contain border border-white/20"
             />
             <div className="mt-3 text-center text-white">
-              <p className="font-bold text-sm">{activePoint.name}</p>
-              <p className="text-xs text-zinc-300 mt-0.5">{formattedAddress}</p>
+              <p className="font-semibold text-sm">{activePoint.name}</p>
+              <p className="text-xs text-slate-300 mt-0.5">{formattedAddress}</p>
             </div>
           </div>
         </div>
