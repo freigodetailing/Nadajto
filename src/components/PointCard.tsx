@@ -198,7 +198,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
           <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
             Przewoźnicy w tym miejscu ({allPointsAtLocation.length})
           </div>
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x-row">
+          <div className="flex flex-wrap items-center gap-1.5" data-no-drag="true">
             {allPointsAtLocation.map((p) => {
               const isPActive = p.id === activePoint.id;
               return (
