@@ -150,7 +150,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-1.5 h-8 text-xs font-semibold text-slate-600 hover:text-slate-900 px-2 -ml-2 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+              className="press-control inline-flex items-center gap-1.5 h-8 text-xs font-semibold text-slate-600 hover:text-slate-900 px-2 -ml-2 rounded-lg hover:bg-slate-100 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Powrót do listy</span>
@@ -165,7 +165,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
               onClick={handleShare}
               aria-label="Udostępnij punkt"
               title="Udostępnij punkt"
-              className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+              className="press-control w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center cursor-pointer"
             >
               <Share2 className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -175,14 +175,16 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
               onClick={handleToggleFav}
               aria-label={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
               title={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+              className={`press-control w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer ${
                 isFavorite
                   ? 'bg-rose-50 text-rose-600'
                   : 'hover:bg-slate-100 text-slate-500 hover:text-rose-600'
               }`}
             >
               <Heart
-                className={`w-4 h-4 ${isFavorite ? 'fill-rose-500 text-rose-500' : ''}`}
+                className={`w-4 h-4 transition-transform duration-150 ${
+                  isFavorite ? 'fill-rose-500 text-rose-500 scale-110' : ''
+                }`}
                 aria-hidden="true"
               />
             </button>
@@ -207,7 +209,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
                     setActivePoint(p);
                     if (onSelectPoint) onSelectPoint(p);
                   }}
-                  className={`flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
+                  className={`press-control flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-xs font-semibold border cursor-pointer shrink-0 ${
                     isPActive
                       ? 'bg-blue-50 text-blue-800 border-blue-300'
                       : 'bg-white text-slate-700 border-slate-200/80 hover:bg-slate-100'
@@ -222,193 +224,208 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
         </div>
       )}
 
-      {/* 3. Sekcja główna */}
-      <div className="flex items-start gap-3">
-        <CarrierBadge carrier={activePoint.carrier} size="xl" />
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="font-bold text-base text-slate-900 leading-snug break-words">
-              {activePoint.name}
-            </h3>
+      {/* 3-7. Treść aktywnego punktu z lekkim wejściem GPU przy zmianie punktu lub sieci */}
+      <div
+        key={activePoint.id}
+        className={`point-reveal flex flex-col ${isMobileModal ? 'gap-2.5' : 'gap-3.5'}`}
+      >
+        {/* 3. Sekcja główna */}
+        <div className="flex items-start gap-3">
+          <CarrierBadge carrier={activePoint.carrier} size="xl" />
+          <div className="flex-1 min-w-0">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="font-bold text-base text-slate-900 leading-snug break-words">
+                {activePoint.name}
+              </h3>
 
-            {isMobileModal && (
-              <button
-                type="button"
-                onClick={handleToggleFav}
-                aria-label={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
-                className={`touch-target w-9 h-9 -mr-1 -mt-1 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-                  isFavorite
-                    ? 'bg-rose-50 text-rose-600'
-                    : 'text-slate-500 hover:bg-slate-100 hover:text-rose-600'
-                }`}
-              >
-                <Heart
-                  className={`w-4.5 h-4.5 ${isFavorite ? 'fill-rose-500 text-rose-500' : ''}`}
-                  aria-hidden="true"
-                />
-              </button>
-            )}
-          </div>
+              {isMobileModal && (
+                <button
+                  type="button"
+                  onClick={handleToggleFav}
+                  aria-label={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
+                  className={`press-control touch-target w-9 h-9 -mr-1 -mt-1 rounded-lg flex items-center justify-center cursor-pointer shrink-0 ${
+                    isFavorite
+                      ? 'bg-rose-50 text-rose-600'
+                      : 'text-slate-500 hover:bg-slate-100 hover:text-rose-600'
+                  }`}
+                >
+                  <Heart
+                    className={`w-4.5 h-4.5 transition-transform duration-150 ${
+                      isFavorite ? 'fill-rose-500 text-rose-500 scale-110' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+            </div>
 
-          <p className="text-xs text-slate-600 mt-1 leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <span className="font-semibold text-slate-800">{carrier.shortName}</span>
-            {activePoint.code && (
-              <>
-                <span className="text-slate-300" aria-hidden="true">·</span>
-                <span className="font-mono font-semibold text-slate-700">{activePoint.code}</span>
-              </>
-            )}
-            <span className="text-slate-300" aria-hidden="true">·</span>
-            <span className={activePoint.is247 ? 'text-emerald-700 font-semibold' : 'text-slate-700 font-medium'}>
-              {hoursText}
-            </span>
-            {distanceText && (
-              <>
-                <span className="text-slate-300" aria-hidden="true">·</span>
-                <span className="text-blue-700 font-semibold tabular-nums">{distanceText}</span>
-              </>
-            )}
-          </p>
-        </div>
-      </div>
-
-      {/* 4. Wiersz adresu */}
-      <div className="flex items-center justify-between gap-3 py-2 border-y border-slate-100">
-        <span className="text-xs font-medium text-slate-700 leading-snug break-words min-w-0">
-          {formattedAddress}
-        </span>
-        <button
-          type="button"
-          onClick={handleCopyAddress}
-          aria-label="Kopiuj adres punktu"
-          className={`shrink-0 h-8 px-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-            copiedAddress
-              ? 'bg-emerald-50 text-emerald-700'
-              : 'text-blue-600 hover:bg-blue-50'
-          }`}
-        >
-          {copiedAddress ? 'Skopiowano' : 'Kopiuj adres'}
-        </button>
-      </div>
-
-      {/* 5. Główne akcje o identycznej wysokości h-11, zaokrągleniu i wielkości napisu */}
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={handleCopyCode}
-          aria-label="Kopiuj kod punktu"
-          className={`flex-1 h-11 px-3 rounded-xl font-semibold text-[13px] whitespace-nowrap flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-            copiedCode
-              ? 'bg-emerald-600 text-white'
-              : 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs'
-          }`}
-        >
-          {copiedCode ? (
-            <>
-              <Check className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
-              <span>Skopiowano</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-4 h-4" aria-hidden="true" />
-              <span>Kopiuj kod punktu</span>
-            </>
-          )}
-        </button>
-
-        <a
-          href={getGoogleMapsNavigationUrl(activePoint)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Wyznacz trasę w Mapach Google"
-          title="Wyznacz trasę do punktu"
-          className="h-11 px-4 rounded-xl border border-slate-200/90 bg-slate-50/75 hover:bg-slate-100 text-slate-800 font-semibold text-[13px] whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors shrink-0"
-        >
-          <Navigation className="w-4 h-4 text-blue-600" aria-hidden="true" />
-          <span>Prowadź</span>
-        </a>
-      </div>
-
-      {/* 6. Oficjalne zdjęcie punktu (tylko gdy dostępne) + wskazówka */}
-      {pointPhotoUrl && !imageError && (
-        <div className="space-y-1.5">
-          <div
-            onClick={() => setPhotoModalOpen(true)}
-            className={`relative w-full ${
-              isMobileModal ? 'h-28' : 'h-40'
-            } rounded-xl overflow-hidden bg-slate-50 border border-slate-200/60 flex items-center justify-center cursor-pointer`}
-          >
-            <img
-              src={pointPhotoUrl}
-              alt={`Zdjęcie punktu ${activePoint.name}`}
-              loading="lazy"
-              onLoad={() => setImageLoaded(true)}
-              onError={() => setImageError(true)}
-              className={`w-full h-full object-cover transition-opacity duration-300 ${
-                imageLoaded ? 'opacity-100' : 'opacity-0'
-              }`}
-            />
-
-            {!imageLoaded && (
-              <div className="absolute inset-0 bg-slate-50/90 flex items-center justify-center">
-                <Package className="w-6 h-6 text-slate-300/80 stroke-[1.5]" aria-hidden="true" />
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setPhotoModalOpen(true);
-              }}
-              aria-label="Powiększ zdjęcie automatu"
-              className="touch-target absolute top-2 right-2 w-9 h-9 bg-slate-900/45 hover:bg-slate-900/65 backdrop-blur-sm text-white rounded-lg transition-opacity cursor-pointer flex items-center justify-center"
-            >
-              <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
-          {activePoint.locationHint && (
-            <p className="text-xs text-slate-600 leading-snug">
-              {activePoint.locationHint}
+            <p className="text-xs text-slate-600 mt-1 leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <span className="font-semibold text-slate-800">{carrier.shortName}</span>
+              {activePoint.code && (
+                <>
+                  <span className="text-slate-300" aria-hidden="true">·</span>
+                  <span className="font-mono font-semibold text-slate-700">{activePoint.code}</span>
+                </>
+              )}
+              <span className="text-slate-300" aria-hidden="true">·</span>
+              <span className={activePoint.is247 ? 'text-emerald-700 font-semibold' : 'text-slate-700 font-medium'}>
+                {hoursText}
+              </span>
+              {distanceText && (
+                <>
+                  <span className="text-slate-300" aria-hidden="true">·</span>
+                  <span className="text-blue-700 font-semibold tabular-nums">{distanceText}</span>
+                </>
+              )}
             </p>
-          )}
-        </div>
-      )}
-
-      {(!pointPhotoUrl || imageError) && activePoint.locationHint && (
-        <p className="text-xs text-slate-700 bg-amber-50/70 border border-amber-200/70 rounded-xl px-3 py-2 leading-snug">
-          {activePoint.locationHint}
-        </p>
-      )}
-
-      {/* 7. Etykiety cech punktu o jednolitej wysokości h-7 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs font-medium text-slate-600">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="h-7 px-2.5 rounded-lg bg-slate-100/80 text-slate-700 inline-flex items-center">
-            {kindLabel}
-          </span>
-          <span className="h-7 px-2.5 rounded-lg bg-slate-100/80 text-slate-700 inline-flex items-center">
-            {activePoint.labelFree
-              ? 'Bez etykiety'
-              : activePoint.canSend
-              ? 'Nadanie'
-              : 'Odbiór'}
-          </span>
-          <span className="h-7 px-2.5 rounded-lg bg-slate-100/80 text-slate-700 inline-flex items-center">
-            {activePoint.cardPayment ? 'Karta / BLIK' : 'W aplikacji'}
-          </span>
+          </div>
         </div>
 
-        {isMobileModal && (
+        {/* 4. Wiersz adresu */}
+        <div className="flex items-center justify-between gap-3 py-2 border-y border-slate-100">
+          <span className="text-xs font-medium text-slate-700 leading-snug break-words min-w-0">
+            {formattedAddress}
+          </span>
           <button
             type="button"
-            onClick={handleShare}
-            aria-label="Udostępnij punkt"
-            className="h-7 px-2 rounded-lg text-xs font-semibold text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+            onClick={handleCopyAddress}
+            aria-label="Kopiuj adres punktu"
+            className={`press-control shrink-0 h-8 px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              copiedAddress
+                ? 'bg-emerald-50 text-emerald-700'
+                : 'text-blue-600 hover:bg-blue-50'
+            }`}
           >
-            Udostępnij
+            {copiedAddress ? (
+              <span key="addr-copied" className="inline-flex items-center gap-1 copy-check-pop">
+                <Check className="w-3.5 h-3.5 stroke-[2.25]" aria-hidden="true" />
+                <span>Skopiowano</span>
+              </span>
+            ) : (
+              'Kopiuj adres'
+            )}
           </button>
+        </div>
+
+        {/* 5. Główne akcje o identycznej wysokości h-11, zaokrągleniu i wielkości napisu */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopyCode}
+            aria-label="Kopiuj kod punktu"
+            className={`press-control flex-1 h-11 px-3 rounded-xl font-semibold text-[13px] whitespace-nowrap flex items-center justify-center gap-2 cursor-pointer ${
+              copiedCode
+                ? 'bg-emerald-600 text-white'
+                : 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs'
+            }`}
+          >
+            {copiedCode ? (
+              <span key="code-copied" className="inline-flex items-center gap-2 copy-check-pop">
+                <Check className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
+                <span>Skopiowano</span>
+              </span>
+            ) : (
+              <span key="code-idle" className="inline-flex items-center gap-2">
+                <Copy className="w-4 h-4" aria-hidden="true" />
+                <span>Kopiuj kod punktu</span>
+              </span>
+            )}
+          </button>
+
+          <a
+            href={getGoogleMapsNavigationUrl(activePoint)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Wyznacz trasę w Mapach Google"
+            title="Wyznacz trasę do punktu"
+            className="press-control h-11 px-4 rounded-xl border border-slate-200/90 bg-slate-50/75 hover:bg-slate-100 text-slate-800 font-semibold text-[13px] whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
+          >
+            <Navigation className="w-4 h-4 text-blue-600" aria-hidden="true" />
+            <span>Prowadź</span>
+          </a>
+        </div>
+
+        {/* 6. Oficjalne zdjęcie punktu (tylko gdy dostępne) + wskazówka */}
+        {pointPhotoUrl && !imageError && (
+          <div className="space-y-1.5">
+            <div
+              onClick={() => setPhotoModalOpen(true)}
+              className={`press-card relative w-full ${
+                isMobileModal ? 'h-28' : 'h-40'
+              } rounded-xl overflow-hidden bg-slate-50 border border-slate-200/60 flex items-center justify-center cursor-pointer`}
+            >
+              <img
+                src={pointPhotoUrl}
+                alt={`Zdjęcie punktu ${activePoint.name}`}
+                loading="lazy"
+                onLoad={() => setImageLoaded(true)}
+                onError={() => setImageError(true)}
+                className={`w-full h-full object-cover transition-opacity duration-300 ${
+                  imageLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+
+              {!imageLoaded && (
+                <div className="absolute inset-0 bg-slate-50/90 flex items-center justify-center">
+                  <Package className="w-6 h-6 text-slate-300/80 stroke-[1.5]" aria-hidden="true" />
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPhotoModalOpen(true);
+                }}
+                aria-label="Powiększ zdjęcie automatu"
+                className="press-control touch-target absolute top-2 right-2 w-9 h-9 bg-slate-900/45 hover:bg-slate-900/65 text-white rounded-lg cursor-pointer flex items-center justify-center"
+              >
+                <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+            {activePoint.locationHint && (
+              <p className="text-xs text-slate-600 leading-snug">
+                {activePoint.locationHint}
+              </p>
+            )}
+          </div>
         )}
+
+        {(!pointPhotoUrl || imageError) && activePoint.locationHint && (
+          <p className="text-xs text-slate-700 bg-amber-50/70 border border-amber-200/70 rounded-xl px-3 py-2 leading-snug">
+            {activePoint.locationHint}
+          </p>
+        )}
+
+        {/* 7. Etykiety cech punktu o jednolitej wysokości h-7 */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs font-medium text-slate-600">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="h-7 px-2.5 rounded-lg bg-slate-100/80 text-slate-700 inline-flex items-center">
+              {kindLabel}
+            </span>
+            <span className="h-7 px-2.5 rounded-lg bg-slate-100/80 text-slate-700 inline-flex items-center">
+              {activePoint.labelFree
+                ? 'Bez etykiety'
+                : activePoint.canSend
+                ? 'Nadanie'
+                : 'Odbiór'}
+            </span>
+            <span className="h-7 px-2.5 rounded-lg bg-slate-100/80 text-slate-700 inline-flex items-center">
+              {activePoint.cardPayment ? 'Karta / BLIK' : 'W aplikacji'}
+            </span>
+          </div>
+
+          {isMobileModal && (
+            <button
+              type="button"
+              onClick={handleShare}
+              aria-label="Udostępnij punkt"
+              className="press-control h-7 px-2 rounded-lg text-xs font-semibold text-blue-600 hover:bg-blue-50 cursor-pointer"
+            >
+              Udostępnij
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Modal pełnoekranowego podglądu zdjęcia */}
@@ -421,14 +438,14 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
           onClick={() => setPhotoModalOpen(false)}
         >
           <div
-            className="relative max-w-2xl w-full max-h-[85dvh] flex flex-col items-center"
+            className="point-reveal relative max-w-2xl w-full max-h-[85dvh] flex flex-col items-center"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setPhotoModalOpen(false)}
               aria-label="Zamknij podgląd zdjęcia"
-              className="touch-target self-end mb-2 h-9 text-white hover:text-slate-200 px-3 cursor-pointer flex items-center gap-1.5 font-semibold text-xs bg-white/15 rounded-lg hover:bg-white/25 transition-colors"
+              className="press-control touch-target self-end mb-2 h-9 text-white hover:text-slate-200 px-3 cursor-pointer flex items-center gap-1.5 font-semibold text-xs bg-white/15 rounded-lg hover:bg-white/25"
             >
               <X className="w-4 h-4" aria-hidden="true" />
               <span>Zamknij</span>

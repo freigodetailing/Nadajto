@@ -61,7 +61,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               onClick={() => onChangeTab(tab.id)}
               aria-label={tab.label}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 transition-colors cursor-pointer rounded-2xl active:scale-95 ${
+              className={`press-control relative flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 cursor-pointer rounded-2xl ${
                 isActive ? 'text-blue-600' : 'text-zinc-500 hover:text-zinc-800'
               }`}
             >

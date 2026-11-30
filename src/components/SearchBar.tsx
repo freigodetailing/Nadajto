@@ -237,7 +237,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
       {/* Menu podpowiedzi */}
       {isOpen && (
-        <div className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-xl shadow-[0_14px_36px_rgba(15,23,42,0.14)] border border-slate-200/90 overflow-hidden z-50 text-xs text-slate-800 divide-y divide-slate-100 max-h-[min(65dvh,420px)] overflow-y-auto overscroll-contain thin-scrollbar">
+        <div className="toast-enter absolute left-0 right-0 top-full mt-1.5 bg-white rounded-xl shadow-[0_14px_36px_rgba(15,23,42,0.14)] border border-slate-200/90 overflow-hidden z-50 text-xs text-slate-800 divide-y divide-slate-100 max-h-[min(65dvh,420px)] overflow-y-auto overscroll-contain thin-scrollbar">
           {/* Menu startowe: GPS + miasta */}
           {showQuickMenu && (
             <div className="p-2.5 space-y-2.5">
@@ -248,7 +248,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                   inputRef.current?.blur();
                   onLocateUser();
                 }}
-                className="w-full h-11 flex items-center gap-2.5 px-3 rounded-xl bg-blue-50/75 hover:bg-blue-50 border border-blue-200/70 text-left font-semibold text-blue-800 transition-colors cursor-pointer"
+                className="press-card w-full h-11 flex items-center gap-2.5 px-3 rounded-xl bg-blue-50/75 hover:bg-blue-50 border border-blue-200/70 text-left font-semibold text-blue-800 cursor-pointer"
               >
                 <Navigation className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
                 <span className="text-xs font-semibold">Moja lokalizacja GPS</span>
@@ -269,7 +269,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                         inputRef.current?.blur();
                         onSelectCoordinates(c.lat, c.lng, c.name);
                       }}
-                      className="h-8 px-2.5 bg-slate-100 hover:bg-slate-200/80 rounded-lg text-xs font-medium text-slate-700 transition-colors cursor-pointer"
+                      className="press-control h-8 px-2.5 bg-slate-100 hover:bg-slate-200/80 rounded-lg text-xs font-medium text-slate-700 cursor-pointer"
                     >
                       {c.name}
                     </button>
@@ -297,7 +297,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                       <button
                         type="button"
                         onClick={() => handleSelectLocalPoint(point)}
-                        className="flex-1 flex items-center gap-2.5 px-2 py-1.5 text-left min-w-0 cursor-pointer rounded-lg focus-visible:bg-slate-100"
+                        className="press-card flex-1 flex items-center gap-2.5 px-2 py-1.5 text-left min-w-0 cursor-pointer rounded-lg focus-visible:bg-slate-100"
                       >
                         <CarrierBadge carrier={point.carrier} size="sm" className="w-7 h-7 rounded-lg shrink-0" />
                         <div className="min-w-0 flex-1">
@@ -319,18 +319,23 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                         type="button"
                         onClick={(e) => handleCopyCodeDirect(e, point)}
                         aria-label={`Kopiuj kod ${point.code}`}
-                        className={`shrink-0 flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                        className={`press-control shrink-0 flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
                           isCopied
                             ? 'bg-emerald-50 text-emerald-700'
                             : 'bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700'
                         }`}
                       >
                         {isCopied ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                          <span key="copied" className="inline-flex items-center gap-1 copy-check-pop">
+                            <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[2.25]" aria-hidden="true" />
+                            <span>Skopiowano</span>
+                          </span>
                         ) : (
-                          <Copy className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                          <>
+                            <Copy className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                            <span>Kopiuj</span>
+                          </>
                         )}
-                        <span>{isCopied ? 'Skopiowano' : 'Kopiuj'}</span>
                       </button>
                     </div>
                   );

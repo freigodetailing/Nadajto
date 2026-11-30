@@ -48,7 +48,7 @@ export const PointListItem: React.FC<PointListItemProps> = React.memo(({
           onSelect(point);
         }
       }}
-      className={`group w-full px-3 py-2.5 rounded-xl border transition-colors text-left cursor-pointer flex items-center gap-3 ${
+      className={`press-card group w-full px-3 py-2.5 rounded-xl border text-left cursor-pointer flex items-center gap-3 ${
         isSelected
           ? 'bg-blue-50/70 border-blue-300'
           : 'bg-white hover:bg-slate-50/80 border-slate-200/85 hover:border-slate-300/80'
@@ -102,14 +102,16 @@ export const PointListItem: React.FC<PointListItemProps> = React.memo(({
           onClick={handleCopy}
           aria-label={`Skopiuj kod punktu ${point.code || point.name}`}
           title={`Skopiuj kod ${point.code || point.name}`}
-          className={`shrink-0 touch-target w-11 h-11 rounded-xl flex items-center justify-center border transition-colors cursor-pointer ${
+          className={`press-control shrink-0 touch-target w-11 h-11 rounded-xl flex items-center justify-center border cursor-pointer ${
             copied
               ? 'bg-emerald-600 border-emerald-600 text-white'
               : 'bg-slate-50/80 hover:bg-blue-50 border-slate-200/80 hover:border-blue-300 text-slate-600 hover:text-blue-700'
           }`}
         >
           {copied ? (
-            <Check className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
+            <span key="copied" className="copy-check-pop flex items-center justify-center">
+              <Check className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
+            </span>
           ) : (
             <Copy className="w-4 h-4" aria-hidden="true" />
           )}
