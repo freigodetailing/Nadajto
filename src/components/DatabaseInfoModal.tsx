@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Database, ShieldCheck } from 'lucide-react';
 import { MetaManifest, CARRIER_CONFIG, CarrierId } from '../types/parcel';
+import { CarrierBadge } from './CarrierBadge';
 
 interface DatabaseInfoModalProps {
   isOpen: boolean;
@@ -25,7 +26,7 @@ export const DatabaseInfoModal: React.FC<DatabaseInfoModalProps> = ({
 
   if (!isOpen) return null;
 
-  const carriers: CarrierId[] = ['inpost', 'dpd', 'dhl', 'gls', 'poczta', 'orlen'];
+  const carriers: CarrierId[] = ['inpost', 'dhl', 'orlen', 'dpd', 'gls', 'poczta'];
   const formattedDate = manifest?.updatedAt
     ? new Date(manifest.updatedAt).toLocaleString('pl-PL', {
         dateStyle: 'long',
@@ -35,50 +36,63 @@ export const DatabaseInfoModal: React.FC<DatabaseInfoModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/50 backdrop-blur-xs animate-in fade-in duration-150"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="db-modal-title"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-zinc-950/50 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-6 shadow-2xl border border-zinc-200/90 animate-in zoom-in-95 duration-150 text-zinc-900"
+        className="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[88dvh] overflow-y-auto overscroll-contain p-5 sm:p-6 shadow-2xl border border-slate-200/90 text-zinc-900 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between pb-4 border-b border-zinc-100">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-800">
-              <Database className="w-5 h-5" />
+        {/* Pasek uchwytu na mobile */}
+        <div className="sm:hidden w-10 h-1 rounded-full bg-zinc-300 mx-auto mb-3" />
+
+        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+              <Database className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-zinc-900">Baza punktów paczkowych</h2>
-              <p className="text-xs text-zinc-500">Transparentność źródeł i aktualizacje</p>
+              <h2 id="db-modal-title" className="text-base font-extrabold text-zinc-950">
+                Baza punktów paczkowych
+              </h2>
+              <p className="text-xs text-zinc-500">
+                6 sieci przewoźników na terytorium Polski
+              </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            aria-label="Zamknij okno"
-            className="p-1.5 text-zinc-400 hover:text-zinc-600 rounded-lg hover:bg-zinc-100 transition-colors"
+            aria-label="Zamknij okno informacji"
+            className="touch-target w-11 h-11 text-zinc-500 hover:text-zinc-800 rounded-xl hover:bg-slate-100 transition-colors flex items-center justify-center cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         <div className="py-4 space-y-4 text-sm leading-relaxed">
-          <div className="bg-zinc-50 p-4 rounded-xl border border-zinc-200/80">
-            <div className="flex items-center justify-between text-xs text-zinc-500 mb-1">
-              <span>Ostatnia synchronizacja:</span>
-              <span className="font-semibold text-zinc-800">{formattedDate}</span>
+          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-2">
+            <div className="flex items-center justify-between text-xs text-zinc-500 gap-2">
+              <span>Ostatnia aktualizacja:</span>
+              <span className="font-bold text-zinc-800 text-right">{formattedDate}</span>
             </div>
             <div className="flex items-center justify-between text-xs text-zinc-500">
-              <span>Łączna liczba punktów w bazie:</span>
-              <span className="font-black text-zinc-900 text-sm">{manifest?.totalPoints ?? 0}</span>
+              <span>Liczba punktów w Polsce:</span>
+              <span className="font-black text-blue-600 text-sm tabular-nums">
+                {(manifest?.totalPoints ?? 0).toLocaleString('pl-PL')}
+              </span>
             </div>
           </div>
 
           <div>
-            <h3 className="font-semibold text-zinc-900 mb-2 flex items-center gap-1.5 text-xs uppercase tracking-wider">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              Pokrycie i źródła według przewoźnika:
+            <h3 className="font-bold text-zinc-900 mb-2.5 flex items-center gap-1.5 text-xs uppercase tracking-wider">
+              <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+              Pokrycie i źródła danych:
             </h3>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {carriers.map((c) => {
                 const conf = CARRIER_CONFIG[c];
                 const count = manifest?.carrierCounts?.[c] ?? 0;
@@ -88,25 +102,24 @@ export const DatabaseInfoModal: React.FC<DatabaseInfoModalProps> = ({
                 return (
                   <div
                     key={c}
-                    className="flex items-center justify-between p-2.5 rounded-xl border border-zinc-200/70 bg-white shadow-2xs"
+                    className="flex items-center justify-between p-2.5 rounded-2xl border border-slate-200/80 bg-white shadow-2xs gap-2"
                   >
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full"
-                        style={{ backgroundColor: conf.brandColor }}
-                      />
-                      <span className="font-semibold text-xs text-zinc-800">{conf.name}</span>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <CarrierBadge carrier={c} size="sm" className="w-8 h-8 rounded-xl shrink-0" />
+                      <span className="font-bold text-xs text-zinc-800 truncate">{conf.name}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-xs text-zinc-900">{count}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-extrabold text-xs text-zinc-900 tabular-nums">
+                        {count.toLocaleString('pl-PL')}
+                      </span>
                       <span
-                        className={`text-[10px] px-2 py-0.5 rounded-md font-semibold ${
+                        className={`text-[10px] px-2 py-0.5 rounded-lg font-bold ${
                           isOfficial
                             ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                            : 'bg-zinc-100 text-zinc-700 border border-zinc-200'
+                            : 'bg-slate-100 text-zinc-700 border border-slate-200'
                         }`}
                       >
-                        {isOfficial ? 'Oficjalne API' : 'OSM / Otwarte'}
+                        {isOfficial ? 'Oficjalne API' : 'Otwarte dane'}
                       </span>
                     </div>
                   </div>

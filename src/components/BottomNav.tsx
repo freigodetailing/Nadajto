@@ -1,7 +1,7 @@
 import React from 'react';
-import { MapPin, List, Heart, Settings } from 'lucide-react';
+import { MapPin, List, Heart, Database } from 'lucide-react';
 
-export type MobileTab = 'map' | 'list' | 'favorites' | 'settings';
+export type MobileTab = 'map' | 'list' | 'favorites' | 'info';
 
 interface BottomNavProps {
   activeTab: MobileTab;
@@ -14,37 +14,42 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   onChangeTab,
   favoriteCount = 0,
 }) => {
-  const tabs = [
+  const tabs: {
+    id: MobileTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+  }[] = [
     {
-      id: 'map' as const,
+      id: 'map',
       label: 'Mapa',
       icon: MapPin,
     },
     {
-      id: 'list' as const,
+      id: 'list',
       label: 'Lista',
       icon: List,
     },
     {
-      id: 'favorites' as const,
+      id: 'favorites',
       label: 'Ulubione',
       icon: Heart,
       badge: favoriteCount > 0 ? favoriteCount : undefined,
     },
     {
-      id: 'settings' as const,
-      label: 'Info',
-      icon: Settings,
+      id: 'info',
+      label: 'Baza',
+      icon: Database,
     },
   ];
 
   return (
     <nav
       aria-label="Dolna nawigacja mobilna"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/98 backdrop-blur-lg border-t border-zinc-200/80 pb-[env(safe-area-inset-bottom,0px)]"
-      style={{ boxShadow: '0 -2px 16px rgba(0,0,0,0.07)' }}
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/97 backdrop-blur-lg border-t border-slate-200/90 pb-[env(safe-area-inset-bottom,0px)]"
+      style={{ boxShadow: '0 -4px 20px rgba(15, 23, 42, 0.06)' }}
     >
-      <div className="h-[60px] flex items-stretch justify-around">
+      <div className="h-[60px] flex items-stretch justify-around px-1">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -56,33 +61,32 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               onClick={() => onChangeTab(tab.id)}
               aria-label={tab.label}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative flex-1 flex flex-col items-center justify-center gap-0.5 py-2 transition-colors cursor-pointer active:bg-zinc-100/60 ${
-                isActive ? 'text-blue-600' : 'text-zinc-400'
+              className={`relative flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 transition-colors cursor-pointer rounded-2xl active:scale-95 ${
+                isActive ? 'text-blue-600' : 'text-zinc-500 hover:text-zinc-800'
               }`}
             >
-              {/* Aktywny indykator — pill na górze ikony */}
-              {isActive && (
-                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[3px] rounded-full bg-blue-600" />
-              )}
-
-              <div className="relative flex items-center justify-center">
+              <div
+                className={`relative flex items-center justify-center px-3.5 py-1 rounded-2xl transition-colors ${
+                  isActive ? 'bg-blue-50' : ''
+                }`}
+              >
                 <Icon
-                  className={`w-[22px] h-[22px] transition-all duration-150 ${
+                  className={`w-[20px] h-[20px] transition-all duration-150 ${
                     isActive
-                      ? 'text-blue-600 stroke-[2.2]'
-                      : 'text-zinc-400 stroke-[1.8]'
+                      ? 'text-blue-600 stroke-[2.25]'
+                      : 'text-zinc-500 stroke-[1.85]'
                   }`}
                 />
                 {tab.badge !== undefined && (
-                  <span className="absolute -top-1.5 -right-3 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-sm">
+                  <span className="absolute -top-1 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-black flex items-center justify-center shadow-xs ring-2 ring-white">
                     {tab.badge > 99 ? '99+' : tab.badge}
                   </span>
                 )}
               </div>
 
               <span
-                className={`text-[11px] leading-none font-semibold tracking-tight ${
-                  isActive ? 'text-blue-600 font-bold' : 'text-zinc-500'
+                className={`text-[11px] leading-none tracking-tight ${
+                  isActive ? 'text-blue-700 font-bold' : 'text-zinc-600 font-medium'
                 }`}
               >
                 {tab.label}

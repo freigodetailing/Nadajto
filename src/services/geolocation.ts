@@ -46,8 +46,8 @@ export async function getSafeGeolocation(options?: { forceFresh?: boolean }): Pr
         (err) => reject(err),
         {
           enableHighAccuracy: true,
-          timeout: 6000,
-          maximumAge: options?.forceFresh ? 5000 : 30000,
+          timeout: 4500,
+          maximumAge: options?.forceFresh ? 15000 : 30000,
         }
       );
     });
@@ -80,8 +80,8 @@ export async function getSafeGeolocation(options?: { forceFresh?: boolean }): Pr
         },
         {
           enableHighAccuracy: false,
-          timeout: 10000,
-          maximumAge: 10000,
+          timeout: 5000,
+          maximumAge: 60000,
         }
       );
     });

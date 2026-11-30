@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { MapPin, ChevronRight, Footprints, CheckCircle2, Copy, Check } from 'lucide-react';
-import { ParcelPoint } from '../types/parcel';
+import { Footprints, Copy, Check, Heart } from 'lucide-react';
+import { ParcelPoint, CARRIER_CONFIG } from '../types/parcel';
 import { formatPointAddress, copyToClipboard } from '../services/clipboard';
 import { formatDistance } from '../services/geolocation';
 import { CarrierBadge } from './CarrierBadge';
@@ -11,7 +11,8 @@ interface PointListItemProps {
   distanceKm?: number;
   onSelect: (point: ParcelPoint) => void;
   onNotify: (msg: string) => void;
-  showRouteButton?: boolean;
+  showCopyButton?: boolean;
+  isFavorite?: boolean;
 }
 
 export const PointListItem: React.FC<PointListItemProps> = ({
@@ -20,9 +21,22 @@ export const PointListItem: React.FC<PointListItemProps> = ({
   distanceKm,
   onSelect,
   onNotify,
-  showRouteButton = true,
+  showCopyButton = true,
+  isFavorite = false,
 }) => {
   const [copied, setCopied] = useState(false);
+  const carrier = CARRIER_CONFIG[point.carrier];
+
+  const handleCopy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const codeToCopy = point.code || formatPointAddress(point);
+    if (copyToClipboard(codeToCopy)) {
+      setCopied(true);
+      onNotify(`Skopiowano kod ${carrier.shortName}: ${codeToCopy}`);
+      setTimeout(() => setCopied(false), 1800);
+    }
+  };
+
   return (
     <div
       role="button"
@@ -30,93 +44,80 @@ export const PointListItem: React.FC<PointListItemProps> = ({
       onClick={() => onSelect(point)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
           onSelect(point);
         }
       }}
-      className={`group w-full p-3.5 rounded-2xl border transition-all text-left cursor-pointer flex flex-col gap-2.5 ${
+      className={`group w-full px-3 py-2.5 rounded-2xl border transition-all text-left cursor-pointer flex items-center gap-3 ${
         isSelected
-          ? 'bg-blue-50/40 border-blue-600 ring-2 ring-blue-600/30 shadow-md'
-          : 'bg-white hover:bg-zinc-50 border-zinc-200/90 hover:border-zinc-300 shadow-2xs'
+          ? 'bg-blue-50/70 border-blue-500 shadow-sm'
+          : 'bg-white hover:bg-slate-50/80 active:bg-slate-100/70 border-slate-200/90 hover:border-slate-300 shadow-2xs'
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
-        {/* Lewa strona: Duży kafelek przewoźnika (zgodny z makietą) */}
-        <CarrierBadge carrier={point.carrier} size="lg" className="shrink-0 w-12 h-12 rounded-2xl" />
+      {/* Ikona przewoźnika */}
+      <CarrierBadge
+        carrier={point.carrier}
+        size="lg"
+        className="shrink-0 w-11 h-11 rounded-xl"
+      />
 
-        {/* Środek: Nazwa punktu, ulica i status godzin otwarcia */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <h4 className="font-extrabold text-zinc-950 text-sm truncate leading-snug">
-              {point.name}
-            </h4>
+      {/* Treść główna: nazwa, adres, kod i status godzin */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="font-bold text-zinc-900 text-[13.5px] truncate leading-tight flex items-center gap-1.5">
+            <span className="truncate">{point.name}</span>
+            {isFavorite && (
+              <Heart className="w-3 h-3 fill-rose-500 text-rose-500 shrink-0" aria-label="Ulubiony punkt" />
+            )}
+          </h4>
 
-            {/* Prawa góra: Dystans pieszy i chevron */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              {distanceKm !== undefined && (
-                <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-xl bg-blue-50 text-blue-600 text-xs font-bold tabular-nums">
-                  <Footprints className="w-3 h-3" />
-                  <span>{formatDistance(distanceKm)}</span>
-                </div>
-              )}
-              <ChevronRight
-                className={`w-4 h-4 transition-colors ${
-                  isSelected ? 'text-blue-600' : 'text-zinc-400 group-hover:text-zinc-600'
-                }`}
-              />
-            </div>
-          </div>
-
-          <p className="text-xs text-zinc-600 flex items-center gap-1 mt-1 truncate">
-            <MapPin className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-            <span className="truncate">{formatPointAddress(point)}</span>
-          </p>
-
-          <div className="flex items-center gap-1.5 mt-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            <span className="text-xs font-bold text-emerald-700">
-              {point.is247 ? 'Czynny 24/7' : `Czynny ${point.openingHours || 'standardowo'}`}
+          {distanceKm !== undefined && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-bold tabular-nums shrink-0">
+              <Footprints className="w-3 h-3" aria-hidden="true" />
+              <span>{formatDistance(distanceKm)}</span>
             </span>
-          </div>
+          )}
+        </div>
+
+        <p className="text-[12px] text-zinc-500 truncate mt-0.5 leading-snug">
+          {formatPointAddress(point)}
+        </p>
+
+        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+          {point.code && (
+            <span className="text-[11px] font-mono font-bold text-zinc-800 bg-slate-100 border border-slate-200/80 px-1.5 py-0.5 rounded-md leading-none">
+              {point.code}
+            </span>
+          )}
+
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 truncate">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+            <span className="truncate">
+              {point.is247 ? '24/7' : point.openingHours || 'Godziny standardowe'}
+            </span>
+          </span>
         </div>
       </div>
 
-      {/* Dolny przycisk akcji: Kopiuj kod punktu */}
-      {showRouteButton && (
-        <div className="pt-2 border-t border-zinc-100 flex items-center justify-between">
-          <span className="text-[11px] font-mono font-bold text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-md">
-            {point.code || 'Punkt paczkowy'}
-          </span>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              const codeToCopy = point.code || formatPointAddress(point);
-              if (copyToClipboard(codeToCopy)) {
-                setCopied(true);
-                onNotify(`Skopiowano kod ${point.code || point.name}`);
-                setTimeout(() => setCopied(false), 2000);
-              }
-            }}
-            aria-label={`Skopiuj kod punktu ${point.code || point.name}`}
-            className={`flex items-center gap-1.5 py-1.5 px-3 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-              copied
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-xs shadow-blue-600/20'
-            }`}
-          >
-            {copied ? (
-              <>
-                <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span>Skopiowano!</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3.5 h-3.5" />
-                <span>Skopiuj kod</span>
-              </>
-            )}
-          </button>
-        </div>
+      {/* Szybki przycisk kopiowania kodu jednym kliknięciem */}
+      {showCopyButton && (
+        <button
+          type="button"
+          onClick={handleCopy}
+          aria-label={`Skopiuj kod punktu ${point.code || point.name}`}
+          title={`Skopiuj kod ${point.code || point.name}`}
+          className={`shrink-0 touch-target w-11 h-11 rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
+            copied
+              ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
+              : 'bg-slate-50 hover:bg-blue-50 active:bg-blue-100 border-slate-200/90 hover:border-blue-300 text-zinc-700 hover:text-blue-700'
+          }`}
+        >
+          {copied ? (
+            <Check className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
+          ) : (
+            <Copy className="w-4 h-4" aria-hidden="true" />
+          )}
+        </button>
       )}
     </div>
   );
