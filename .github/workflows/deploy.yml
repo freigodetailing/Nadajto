@@ -53,6 +53,7 @@ jobs:
         run: npm run build
 
       - name: Ochrona harmonogramu przed wyłączeniem po 60 dniach (Keepalive)
+        if: github.event_name == 'schedule'
         run: |
           git config --global user.name 'github-actions[bot]'
           git config --global user.email 'github-actions[bot]@users.noreply.github.com'
