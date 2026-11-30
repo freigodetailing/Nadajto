@@ -14,8 +14,15 @@
     <meta property="og:description" content="Mapa punktów nadania InPost, DHL, ORLEN, DPD, GLS i Poczty Polskiej. Kod kopiujesz jednym tapnięciem." />
     <meta name="apple-mobile-web-app-title" content="Nadaj.to" />
     <title>Nadaj.to — Gdzie Nadać Paczkę?</title>
+    <script>
+      try {
+        if (localStorage.getItem('nadajto_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
   </head>
-  <body class="bg-zinc-50 text-zinc-900 antialiased selection:bg-amber-400 selection:text-zinc-950 overscroll-none">
+  <body class="bg-slate-100 text-zinc-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-amber-400 selection:text-zinc-950 overscroll-none">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

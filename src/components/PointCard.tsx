@@ -139,24 +139,24 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
     <div
       className={
         isMobileModal
-          ? 'flex flex-col gap-2.5 text-slate-900 pb-2'
-          : 'bg-white rounded-2xl p-4 shadow-xs border border-slate-200/85 flex flex-col gap-3.5 text-slate-900'
+          ? 'flex flex-col gap-2.5 text-slate-900 dark:text-slate-100 pb-2'
+          : 'bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-xs border border-slate-200/85 dark:border-slate-800 flex flex-col gap-3.5 text-slate-900 dark:text-slate-100'
       }
     >
       {/* 1. Górny pasek akcji (Desktop) */}
       {!isMobileModal && (
-        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-slate-800">
           {onClose ? (
             <button
               type="button"
               onClick={onClose}
-              className="press-control inline-flex items-center gap-1.5 h-8 text-xs font-semibold text-slate-600 hover:text-slate-900 px-2 -ml-2 rounded-lg hover:bg-slate-100 cursor-pointer"
+              className="press-control inline-flex items-center gap-1.5 h-8 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 px-2 -ml-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Powrót do listy</span>
             </button>
           ) : (
-            <span className="text-xs font-semibold text-slate-500">Szczegóły</span>
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Szczegóły</span>
           )}
 
           <div className="flex items-center gap-1 ml-auto">
@@ -165,7 +165,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
               onClick={handleShare}
               aria-label="Udostępnij punkt"
               title="Udostępnij punkt"
-              className="press-control w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center cursor-pointer"
+              className="press-control w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 flex items-center justify-center cursor-pointer"
             >
               <Share2 className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -177,8 +177,8 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
               title={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
               className={`press-control w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer ${
                 isFavorite
-                  ? 'bg-rose-50 text-rose-600'
-                  : 'hover:bg-slate-100 text-slate-500 hover:text-rose-600'
+                  ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400'
               }`}
             >
               <Heart
@@ -194,8 +194,8 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
 
       {/* 2. Przełącznik sieci w punkcie wspólnym */}
       {hasMultipleCarriers && (
-        <div className="rounded-xl bg-slate-50/80 border border-slate-200/70 p-2.5 space-y-2">
-          <div className="text-xs font-semibold text-slate-600">
+        <div className="rounded-xl bg-slate-50/80 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/80 p-2.5 space-y-2">
+          <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
             Przewoźnicy w tym miejscu ({allPointsAtLocation.length})
           </div>
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x-row">
@@ -211,8 +211,8 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
                   }}
                   className={`press-control flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-xs font-semibold border cursor-pointer shrink-0 ${
                     isPActive
-                      ? 'bg-blue-50 text-blue-800 border-blue-300'
-                      : 'bg-white text-slate-700 border-slate-200/80 hover:bg-slate-100'
+                      ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-800 dark:text-blue-300 border-blue-300 dark:border-blue-500/40'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   <CarrierBadge carrier={p.carrier} size="sm" />
@@ -234,7 +234,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
           <CarrierBadge carrier={activePoint.carrier} size="xl" />
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2">
-              <h3 className="font-bold text-base text-slate-900 leading-snug break-words">
+              <h3 className="font-bold text-base text-slate-900 dark:text-slate-100 leading-snug break-words">
                 {activePoint.name}
               </h3>
 
@@ -245,8 +245,8 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
                   aria-label={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
                   className={`press-control touch-target w-9 h-9 -mr-1 -mt-1 rounded-lg flex items-center justify-center cursor-pointer shrink-0 ${
                     isFavorite
-                      ? 'bg-rose-50 text-rose-600'
-                      : 'text-slate-500 hover:bg-slate-100 hover:text-rose-600'
+                      ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                      : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-rose-600 dark:hover:text-rose-400'
                   }`}
                 >
                   <Heart
@@ -259,22 +259,22 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
               )}
             </div>
 
-            <p className="text-xs text-slate-600 mt-1 leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              <span className="font-semibold text-slate-800">{carrier.shortName}</span>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">{carrier.shortName}</span>
               {activePoint.code && (
                 <>
-                  <span className="text-slate-300" aria-hidden="true">·</span>
-                  <span className="font-mono font-semibold text-slate-700">{activePoint.code}</span>
+                  <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                  <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">{activePoint.code}</span>
                 </>
               )}
-              <span className="text-slate-300" aria-hidden="true">·</span>
-              <span className={activePoint.is247 ? 'text-emerald-700 font-semibold' : 'text-slate-700 font-medium'}>
+              <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+              <span className={activePoint.is247 ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-slate-700 dark:text-slate-300 font-medium'}>
                 {hoursText}
               </span>
               {distanceText && (
                 <>
-                  <span className="text-slate-300" aria-hidden="true">·</span>
-                  <span className="text-blue-700 font-semibold tabular-nums">{distanceText}</span>
+                  <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                  <span className="text-blue-700 dark:text-blue-400 font-semibold tabular-nums">{distanceText}</span>
                 </>
               )}
             </p>
@@ -282,8 +282,8 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
         </div>
 
         {/* 4. Wiersz adresu */}
-        <div className="flex items-center justify-between gap-3 py-2 border-y border-slate-100">
-          <span className="text-xs font-medium text-slate-700 leading-snug break-words min-w-0">
+        <div className="flex items-center justify-between gap-3 py-2 border-y border-slate-100 dark:border-slate-800">
+          <span className="text-xs font-medium text-slate-700 dark:text-slate-300 leading-snug break-words min-w-0">
             {formattedAddress}
           </span>
           <button
@@ -292,8 +292,8 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
             aria-label="Kopiuj adres punktu"
             className={`press-control shrink-0 h-8 px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
               copiedAddress
-                ? 'bg-emerald-50 text-emerald-700'
-                : 'text-blue-600 hover:bg-blue-50'
+                ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                : 'text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/15'
             }`}
           >
             {copiedAddress ? (
@@ -338,9 +338,9 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
             rel="noopener noreferrer"
             aria-label="Wyznacz trasę w Mapach Google"
             title="Wyznacz trasę do punktu"
-            className="press-control h-11 px-4 rounded-xl border border-slate-200/90 bg-slate-50/75 hover:bg-slate-100 text-slate-800 font-semibold text-[13px] whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
+            className="press-control h-11 px-4 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50/75 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-[13px] whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
           >
-            <Navigation className="w-4 h-4 text-blue-600" aria-hidden="true" />
+            <Navigation className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
             <span>Prowadź</span>
           </a>
         </div>
@@ -352,7 +352,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
               onClick={() => setPhotoModalOpen(true)}
               className={`press-card relative w-full ${
                 isMobileModal ? 'h-28' : 'h-40'
-              } rounded-xl overflow-hidden bg-slate-50 border border-slate-200/60 flex items-center justify-center cursor-pointer`}
+              } rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/80 flex items-center justify-center cursor-pointer`}
             >
               <img
                 src={pointPhotoUrl}
@@ -366,8 +366,8 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
               />
 
               {!imageLoaded && (
-                <div className="absolute inset-0 bg-slate-50/90 flex items-center justify-center">
-                  <Package className="w-6 h-6 text-slate-300/80 stroke-[1.5]" aria-hidden="true" />
+                <div className="absolute inset-0 bg-slate-50/90 dark:bg-slate-800/90 flex items-center justify-center">
+                  <Package className="w-6 h-6 text-slate-300/80 dark:text-slate-600 stroke-[1.5]" aria-hidden="true" />
                 </div>
               )}
 
@@ -384,7 +384,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
               </button>
             </div>
             {activePoint.locationHint && (
-              <p className="text-xs text-slate-600 leading-snug">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-snug">
                 {activePoint.locationHint}
               </p>
             )}
@@ -392,25 +392,25 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
         )}
 
         {(!pointPhotoUrl || imageError) && activePoint.locationHint && (
-          <p className="text-xs text-slate-700 bg-amber-50/70 border border-amber-200/70 rounded-xl px-3 py-2 leading-snug">
+          <p className="text-xs text-slate-700 dark:text-amber-200 bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/25 rounded-xl px-3 py-2 leading-snug">
             {activePoint.locationHint}
           </p>
         )}
 
         {/* 7. Etykiety cech punktu o jednolitej wysokości h-7 */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs font-medium text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="h-7 px-2.5 rounded-lg bg-slate-100/80 text-slate-700 inline-flex items-center">
+            <span className="h-7 px-2.5 rounded-lg bg-slate-100/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 inline-flex items-center">
               {kindLabel}
             </span>
-            <span className="h-7 px-2.5 rounded-lg bg-slate-100/80 text-slate-700 inline-flex items-center">
+            <span className="h-7 px-2.5 rounded-lg bg-slate-100/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 inline-flex items-center">
               {activePoint.labelFree
                 ? 'Bez etykiety'
                 : activePoint.canSend
                 ? 'Nadanie'
                 : 'Odbiór'}
             </span>
-            <span className="h-7 px-2.5 rounded-lg bg-slate-100/80 text-slate-700 inline-flex items-center">
+            <span className="h-7 px-2.5 rounded-lg bg-slate-100/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 inline-flex items-center">
               {activePoint.cardPayment ? 'Karta / BLIK' : 'W aplikacji'}
             </span>
           </div>
@@ -420,7 +420,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
               type="button"
               onClick={handleShare}
               aria-label="Udostępnij punkt"
-              className="press-control h-7 px-2 rounded-lg text-xs font-semibold text-blue-600 hover:bg-blue-50 cursor-pointer"
+              className="press-control h-7 px-2 rounded-lg text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/15 cursor-pointer"
             >
               Udostępnij
             </button>

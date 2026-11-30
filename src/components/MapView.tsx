@@ -48,6 +48,7 @@ interface MapViewProps {
   onLocateUser?: () => void;
   isLocating?: boolean;
   mobileSheetState?: 'collapsed' | 'half' | 'full';
+  isDark?: boolean;
 }
 
 const PIN_W = 48;
@@ -321,18 +322,30 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
   onLocateUser,
   isLocating = false,
   mobileSheetState = 'collapsed',
+  isDark = false,
 }) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const pendingImagesRef = useRef<Map<string, Promise<void>>>(new Map());
   const [mapLoaded, setMapLoaded] = useState(false);
+  const [styleVersion, setStyleVersion] = useState(0);
   const [isSatellite, setIsSatellite] = useState(false);
 
   const onSelectPointRef = useRef(onSelectPoint);
   onSelectPointRef.current = onSelectPoint;
   const paddingRef = useRef({ left: leftPadding, bottom: bottomPadding, top: topPadding });
   paddingRef.current = { left: leftPadding, bottom: bottomPadding, top: topPadding };
+  const isDarkRef = useRef(isDark);
+  isDarkRef.current = isDark;
+  const appliedDarkRef = useRef(isDark);
+  const isSatelliteRef = useRef(isSatellite);
+  isSatelliteRef.current = isSatellite;
+  const selectedPointRef = useRef(selectedPoint);
+  selectedPointRef.current = selectedPoint;
+  const userLocationRef = useRef(userLocation);
+  userLocationRef.current = userLocation;
+  const clickListenersAttachedRef = useRef(false);
 
   const activeGroupedIndex = useMemo(
     () => groupedIndex ?? buildSpatialPointGroups(points),
@@ -347,7 +360,10 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
     if (!mapContainer.current) return;
 
     const baseUrl = import.meta.env.BASE_URL || '/';
-    const styleUrl = `${baseUrl}style/positron-pl.json`;
+    const styleUrl = isDarkRef.current
+      ? 'https://tiles.openfreemap.org/styles/dark'
+      : `${baseUrl}style/positron-pl.json`;
+    appliedDarkRef.current = isDarkRef.current;
 
     const map = new maplibregl.Map({
       container: mapContainer.current,
@@ -422,26 +438,33 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
       );
 
       // Dodaj źródło kafelków satelitarnych (ESRI World Imagery)
-      map.addSource('esri-satellite-source', {
-        type: 'raster',
-        tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        ],
-        tileSize: 256,
-        maxzoom: 19,
-        attribution: 'Tiles &copy; Esri',
-      });
-
-      map.addLayer(
-        {
-          id: 'satellite-layer',
+      if (!map.getSource('esri-satellite-source')) {
+        map.addSource('esri-satellite-source', {
           type: 'raster',
-          source: 'esri-satellite-source',
-          layout: { visibility: 'none' },
-          paint: { 'raster-opacity': 0.95 },
-        },
-        'label_country_1' // Umieść pod etykietami
-      );
+          tiles: [
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          ],
+          tileSize: 256,
+          maxzoom: 19,
+          attribution: 'Tiles &copy; Esri',
+        });
+      }
+
+      if (!map.getLayer('satellite-layer')) {
+        const beforeLabel = map.getLayer('label_country_1')
+          ? 'label_country_1'
+          : map.getStyle()?.layers?.find((l) => l.type === 'symbol')?.id;
+        map.addLayer(
+          {
+            id: 'satellite-layer',
+            type: 'raster',
+            source: 'esri-satellite-source',
+            layout: { visibility: isSatelliteRef.current ? 'visible' : 'none' },
+            paint: { 'raster-opacity': 0.95 },
+          },
+          beforeLabel
+        );
+      }
 
       setMapLoaded(true);
       map.resize();
@@ -458,6 +481,60 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
     };
   }, []);
 
+  // Przełączanie stylu mapy (Jasny / Ciemny) przy zmianie motywu
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded || appliedDarkRef.current === isDark) return;
+    appliedDarkRef.current = isDark;
+
+    const baseUrl = import.meta.env.BASE_URL || '/';
+    const nextStyle = isDark
+      ? 'https://tiles.openfreemap.org/styles/dark'
+      : `${baseUrl}style/positron-pl.json`;
+
+    map.once('style.load', async () => {
+      const carriers: CarrierId[] = ['inpost', 'dhl', 'orlen', 'dpd', 'gls', 'poczta'];
+      await Promise.all(
+        carriers.flatMap((c) => [
+          loadSvgImage(map, `pin-${c}`, generatePinSvg(c, false)),
+          loadSvgImage(map, `pin-${c}-selected`, generatePinSvg(c, true)),
+        ])
+      );
+
+      if (!map.getSource('esri-satellite-source')) {
+        map.addSource('esri-satellite-source', {
+          type: 'raster',
+          tiles: [
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          ],
+          tileSize: 256,
+          maxzoom: 19,
+          attribution: 'Tiles &copy; Esri',
+        });
+      }
+
+      if (!map.getLayer('satellite-layer')) {
+        const beforeLabel = map.getLayer('label_country_1')
+          ? 'label_country_1'
+          : map.getStyle()?.layers?.find((l) => l.type === 'symbol')?.id;
+        map.addLayer(
+          {
+            id: 'satellite-layer',
+            type: 'raster',
+            source: 'esri-satellite-source',
+            layout: { visibility: isSatelliteRef.current ? 'visible' : 'none' },
+            paint: { 'raster-opacity': 0.95 },
+          },
+          beforeLabel
+        );
+      }
+
+      setStyleVersion((v) => v + 1);
+    });
+
+    map.setStyle(nextStyle);
+  }, [isDark, mapLoaded]);
+
   // Przełączanie warstwy Satelita / Wektorowa
   useEffect(() => {
     const map = mapRef.current;
@@ -465,7 +542,7 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
     if (map.getLayer('satellite-layer')) {
       map.setLayoutProperty('satellite-layer', 'visibility', isSatellite ? 'visible' : 'none');
     }
-  }, [isSatellite, mapLoaded]);
+  }, [isSatellite, mapLoaded, styleVersion]);
 
   // Warstwy punktów, klastrów, pinezek pojedynczych oraz punktów zbiorczych wielu przewoźników
   useEffect(() => {
@@ -591,8 +668,8 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
           'text-optional': true,
         },
         paint: {
-          'text-color': '#334155',
-          'text-halo-color': 'rgba(255,255,255,0.92)',
+          'text-color': isDark ? '#E2E8F0' : '#334155',
+          'text-halo-color': isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.92)',
           'text-halo-width': 2.2,
           'text-halo-blur': 0.5,
         },
@@ -624,54 +701,57 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
         },
       });
 
-      // Kliknięcie w klaster rozbija go do szczegółowych punktów
-      map.on('click', 'clusters', (e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
-        const features = map.queryRenderedFeatures(e.point, { layers: ['clusters'] });
-        const clusterId = features[0]?.properties?.cluster_id;
-        const source = map.getSource('parcel-points') as maplibregl.GeoJSONSource;
+      if (!clickListenersAttachedRef.current) {
+        clickListenersAttachedRef.current = true;
+        // Kliknięcie w klaster rozbija go do szczegółowych punktów
+        map.on('click', 'clusters', (e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
+          const features = map.queryRenderedFeatures(e.point, { layers: ['clusters'] });
+          const clusterId = features[0]?.properties?.cluster_id;
+          const source = map.getSource('parcel-points') as maplibregl.GeoJSONSource;
 
-        source.getClusterExpansionZoom(clusterId).then((zoom: number) => {
-          const coordinates = (features[0].geometry as GeoJSON.Point).coordinates;
-          map.easeTo({
-            center: [coordinates[0], coordinates[1]],
-            zoom: zoom || map.getZoom() + 2,
-            padding: {
-              left: paddingRef.current.left,
-              bottom: paddingRef.current.bottom,
-              top: paddingRef.current.top,
-              right: 16,
-            },
+          source.getClusterExpansionZoom(clusterId).then((zoom: number) => {
+            const coordinates = (features[0].geometry as GeoJSON.Point).coordinates;
+            map.easeTo({
+              center: [coordinates[0], coordinates[1]],
+              zoom: zoom || map.getZoom() + 2,
+              padding: {
+                left: paddingRef.current.left,
+                bottom: paddingRef.current.bottom,
+                top: paddingRef.current.top,
+                right: 16,
+              },
+            });
           });
         });
-      });
 
-      // Kliknięcie w pinezkę lub punkt zbiorczy wybiera punkt bez poruszania kamery
-      map.on('click', 'unclustered-point-pin', (e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
-        if (!e.features || e.features.length === 0) return;
-        const groupId = e.features[0].properties?.id;
-        const group = groupedIndexRef.current.byGroupId.get(groupId);
-        if (group) {
-          onSelectPointRef.current(group.primaryPoint);
-        }
-      });
-
-      // Kliknięcie w puste tło mapy zamyka szczegóły
-      map.on('click', (e) => {
-        const checkLayers = ['clusters', 'unclustered-point-pin', 'unclustered-point-label', 'selected-point-pin'].filter((id) => map.getLayer(id));
-        const features = map.queryRenderedFeatures(e.point, {
-          layers: checkLayers,
+        // Kliknięcie w pinezkę lub punkt zbiorczy wybiera punkt bez poruszania kamery
+        map.on('click', 'unclustered-point-pin', (e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
+          if (!e.features || e.features.length === 0) return;
+          const groupId = e.features[0].properties?.id;
+          const group = groupedIndexRef.current.byGroupId.get(groupId);
+          if (group) {
+            onSelectPointRef.current(group.primaryPoint);
+          }
         });
-        if (features.length === 0) {
-          onSelectPointRef.current(null);
-        }
-      });
 
-      map.on('mouseenter', 'clusters', () => (map.getCanvas().style.cursor = 'pointer'));
-      map.on('mouseleave', 'clusters', () => (map.getCanvas().style.cursor = ''));
-      map.on('mouseenter', 'unclustered-point-pin', () => (map.getCanvas().style.cursor = 'pointer'));
-      map.on('mouseleave', 'unclustered-point-pin', () => (map.getCanvas().style.cursor = ''));
+        // Kliknięcie w puste tło mapy zamyka szczegóły
+        map.on('click', (e) => {
+          const checkLayers = ['clusters', 'unclustered-point-pin', 'unclustered-point-label', 'selected-point-pin'].filter((id) => map.getLayer(id));
+          const features = map.queryRenderedFeatures(e.point, {
+            layers: checkLayers,
+          });
+          if (features.length === 0) {
+            onSelectPointRef.current(null);
+          }
+        });
+
+        map.on('mouseenter', 'clusters', () => (map.getCanvas().style.cursor = 'pointer'));
+        map.on('mouseleave', 'clusters', () => (map.getCanvas().style.cursor = ''));
+        map.on('mouseenter', 'unclustered-point-pin', () => (map.getCanvas().style.cursor = 'pointer'));
+        map.on('mouseleave', 'unclustered-point-pin', () => (map.getCanvas().style.cursor = ''));
+      }
     }
-  }, [activeGroupedIndex, mapLoaded]);
+  }, [activeGroupedIndex, mapLoaded, styleVersion, isDark]);
 
   // Subtelne wyróżnienie wybranego punktu lub punktu zbiorczego (bez skakania kamery i bez powiększania)
   useEffect(() => {
@@ -750,7 +830,7 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
         });
       }
     }
-  }, [selectedPoint, activeGroupedIndex, mapLoaded]);
+  }, [selectedPoint, activeGroupedIndex, mapLoaded, styleVersion]);
 
   // Reagowanie na bezpośrednie polecenie wycentrowania kamery
   useEffect(() => {
@@ -865,24 +945,26 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
         });
       }
     }
-  }, [userLocation, mapLoaded]);
+  }, [userLocation, mapLoaded, styleVersion]);
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#e5e7eb]">
+    <div className="relative w-full h-full overflow-hidden bg-[#e5e7eb] dark:bg-[#0B1120]">
       <div ref={mapContainer} className="w-full h-full" />
 
       {/* 1. Desktop: Przełącznik Mapa / Satelita (prawy górny róg) */}
       <div
         role="group"
         aria-label="Tryb widoku mapy"
-        className="hidden md:flex absolute top-3.5 right-3.5 z-10 items-center bg-white/95 backdrop-blur-md rounded-xl p-1 shadow-sm border border-slate-200/85 text-xs font-semibold pointer-events-auto"
+        className="hidden md:flex absolute top-3.5 right-3.5 z-10 items-center bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-xl p-1 shadow-sm border border-slate-200/85 dark:border-slate-700/85 text-xs font-semibold pointer-events-auto"
       >
         <button
           type="button"
           onClick={() => setIsSatellite(false)}
           aria-pressed={!isSatellite}
           className={`h-8 px-3 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-            !isSatellite ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100'
+            !isSatellite
+              ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
           <MapIcon className="w-3.5 h-3.5 stroke-[1.8]" aria-hidden="true" />
@@ -893,7 +975,9 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
           onClick={() => setIsSatellite(true)}
           aria-pressed={isSatellite}
           className={`h-8 px-3 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-            isSatellite ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100'
+            isSatellite
+              ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
           <Globe className="w-3.5 h-3.5 stroke-[1.8]" aria-hidden="true" />
@@ -909,13 +993,13 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
           disabled={isLocating}
           aria-label="Wycentruj mapę na mojej lokalizacji GPS"
           title="Moja lokalizacja GPS"
-          className="hidden md:flex absolute bottom-[138px] right-[10px] z-10 w-[30px] h-[30px] bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 rounded-lg shadow-sm border border-slate-200/90 items-center justify-center transition-colors cursor-pointer disabled:opacity-60 pointer-events-auto"
+          className="hidden md:flex absolute bottom-[138px] right-[10px] z-10 w-[30px] h-[30px] bg-white dark:bg-slate-900/95 hover:bg-slate-50 dark:hover:bg-slate-800 active:bg-slate-100 text-slate-700 dark:text-slate-200 rounded-lg shadow-sm border border-slate-200/90 dark:border-slate-700/85 items-center justify-center transition-colors cursor-pointer disabled:opacity-60 pointer-events-auto"
         >
           {isLocating ? (
-            <Loader2 className="w-4 h-4 text-blue-600 animate-spin" aria-hidden="true" />
+            <Loader2 className="w-4 h-4 text-blue-600 dark:text-blue-400 animate-spin" aria-hidden="true" />
           ) : (
             <Crosshair
-              className={`w-4 h-4 ${userLocation ? 'text-blue-600' : 'text-slate-700'}`}
+              className={`w-4 h-4 ${userLocation ? 'text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200'}`}
               aria-hidden="true"
             />
           )}
@@ -923,7 +1007,7 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
       )}
 
       {/* 3. Desktop: Dyskretna pigułka liczby punktów w lewym dolnym rogu */}
-      <div className="hidden md:flex absolute bottom-9 left-2.5 z-10 h-8 items-center gap-1.5 bg-white/92 backdrop-blur-md px-3 rounded-lg shadow-xs border border-slate-200/80 text-xs font-semibold text-slate-700 pointer-events-none tabular-nums">
+      <div className="hidden md:flex absolute bottom-9 left-2.5 z-10 h-8 items-center gap-1.5 bg-white/92 dark:bg-slate-900/92 backdrop-blur-md px-3 rounded-lg shadow-xs border border-slate-200/80 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-200 pointer-events-none tabular-nums">
         <span className="w-2 h-2 rounded-full bg-emerald-500" />
         <span>{points.length.toLocaleString('pl-PL')} punktów</span>
       </div>
@@ -948,10 +1032,10 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
           aria-label={isSatellite ? 'Przełącz na widok mapy' : 'Przełącz na widok satelity'}
           aria-pressed={isSatellite}
           title={isSatellite ? 'Widok mapy' : 'Widok satelitarny'}
-          className={`touch-target w-11 h-11 rounded-xl shadow-[0_4px_16px_rgba(15,23,42,0.12)] border flex items-center justify-center transition-colors cursor-pointer ${
+          className={`touch-target w-11 h-11 rounded-xl shadow-[0_4px_16px_rgba(15,23,42,0.12)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.45)] border flex items-center justify-center transition-colors cursor-pointer ${
             isSatellite
-              ? 'bg-blue-50 text-blue-700 border-blue-300'
-              : 'bg-white/96 backdrop-blur-md text-slate-700 border-slate-200/85 hover:bg-white'
+              ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-500/40'
+              : 'bg-white/96 dark:bg-slate-900/95 backdrop-blur-md text-slate-700 dark:text-slate-200 border-slate-200/85 dark:border-slate-700/85 hover:bg-white dark:hover:bg-slate-800'
           }`}
         >
           <Layers className="w-5 h-5" aria-hidden="true" />
@@ -964,13 +1048,13 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
             disabled={isLocating}
             aria-label="Moja lokalizacja GPS"
             title="Moja lokalizacja GPS"
-            className="touch-target w-11 h-11 bg-white/96 backdrop-blur-md active:bg-slate-50 text-slate-700 rounded-xl shadow-[0_4px_16px_rgba(15,23,42,0.12)] border border-slate-200/85 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60"
+            className="touch-target w-11 h-11 bg-white/96 dark:bg-slate-900/95 backdrop-blur-md active:bg-slate-50 dark:active:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl shadow-[0_4px_16px_rgba(15,23,42,0.12)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.45)] border border-slate-200/85 dark:border-slate-700/85 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60"
           >
             {isLocating ? (
-              <Loader2 className="w-5 h-5 text-blue-600 animate-spin" aria-hidden="true" />
+              <Loader2 className="w-5 h-5 text-blue-600 dark:text-blue-400 animate-spin" aria-hidden="true" />
             ) : (
               <Crosshair
-                className={`w-5 h-5 ${userLocation ? 'text-blue-600' : 'text-zinc-700'}`}
+                className={`w-5 h-5 ${userLocation ? 'text-blue-600 dark:text-blue-400' : 'text-zinc-700 dark:text-slate-200'}`}
                 aria-hidden="true"
               />
             )}

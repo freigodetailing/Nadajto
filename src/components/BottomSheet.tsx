@@ -293,7 +293,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     <section
       ref={sheetRef}
       aria-label="Panel punktów paczkowych"
-      className={`fixed left-0 right-0 z-30 bottom-[calc(60px+env(safe-area-inset-bottom,0px))] bg-white rounded-t-2xl shadow-[0_-8px_28px_rgba(15,23,42,0.10)] border-t border-slate-200/85 flex flex-col md:hidden will-change-[height] ${
+      className={`fixed left-0 right-0 z-30 bottom-[calc(60px+env(safe-area-inset-bottom,0px))] bg-white dark:bg-slate-900 rounded-t-2xl shadow-[0_-8px_28px_rgba(15,23,42,0.10)] dark:shadow-[0_-8px_28px_rgba(0,0,0,0.45)] border-t border-slate-200/85 dark:border-slate-800 flex flex-col md:hidden will-change-[height] ${
         isDraggingUI
           ? ''
           : `transition-[height] duration-200 motion-reduce:transition-none ease-[cubic-bezier(0.22,1,0.36,1)] ${heightClasses[state]}`
@@ -323,10 +323,10 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
         aria-expanded={state !== 'collapsed'}
         className="w-full flex flex-col items-center pt-2.5 pb-2 cursor-grab active:cursor-grabbing select-none shrink-0 touch-none"
       >
-        <div className="w-10 h-1 rounded-full bg-zinc-300/90 mb-2" />
+        <div className="w-10 h-1 rounded-full bg-zinc-300/90 dark:bg-slate-700 mb-2" />
 
         <div className="w-full px-4 flex items-center justify-between min-h-[38px]">
-          <div className="flex-1 min-w-0 text-sm font-bold text-zinc-900 leading-tight">
+          <div className="flex-1 min-w-0 text-sm font-bold text-zinc-900 dark:text-slate-100 leading-tight">
             {headerContent}
           </div>
         </div>

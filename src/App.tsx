@@ -18,6 +18,8 @@ import {
   Heart,
   ChevronUp,
   RotateCcw,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { MapView } from './components/MapView';
 import { SearchBar } from './components/SearchBar';
@@ -110,6 +112,29 @@ export const App: React.FC = () => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [gpsPromptError, setGpsPromptError] = useState<string | null>(null);
   const [copiedNearest, setCopiedNearest] = useState(false);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    if (typeof document !== 'undefined') {
+      return document.documentElement.classList.contains('dark');
+    }
+    return false;
+  });
+
+  const toggleDarkTheme = useCallback(() => {
+    setIsDark((prev) => {
+      const next = !prev;
+      if (typeof document !== 'undefined') {
+        document.documentElement.classList.toggle('dark', next);
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', next ? '#0F172A' : '#2563EB');
+      }
+      try {
+        localStorage.setItem('nadajto_theme', next ? 'dark' : 'light');
+      } catch {
+        // Ignoruj brak localStorage
+      }
+      return next;
+    });
+  }, []);
 
   const cityDropdownRef = useRef<HTMLDivElement>(null);
   const desktopSortRef = useRef<HTMLDivElement>(null);
@@ -580,18 +605,18 @@ export const App: React.FC = () => {
     : 200;
 
   return (
-    <div className="relative w-full h-[100dvh] overflow-hidden flex bg-slate-100 text-zinc-900 font-sans">
+    <div className="relative w-full h-[100dvh] overflow-hidden flex bg-slate-100 dark:bg-slate-950 text-zinc-900 dark:text-slate-100 font-sans">
       {/* 1. DESKTOP: Stały / zwijany lewy panel boczny */}
       <aside
         aria-label="Panel wyszukiwania i listy punktów"
-        className={`hidden md:flex flex-col z-20 bg-white border-r border-slate-200/90 shadow-[4px_0_24px_rgba(15,23,42,0.06)] transition-all duration-300 ease-in-out shrink-0 ${
+        className={`hidden md:flex flex-col z-20 bg-white dark:bg-slate-900 border-r border-slate-200/90 dark:border-slate-800 shadow-[4px_0_24px_rgba(15,23,42,0.06)] dark:shadow-[4px_0_24px_rgba(0,0,0,0.45)] transition-all duration-300 ease-in-out shrink-0 ${
           sidebarOpen
             ? 'w-[395px] lg:w-[420px] xl:w-[440px]'
             : 'w-0 -translate-x-full overflow-hidden border-r-0'
         }`}
       >
         {/* Górna belka panelu z logo, wyborem miasta i przyciskami narzędzi */}
-        <div className="px-4 py-3 border-b border-slate-200/80 flex items-center justify-between gap-2 bg-white shrink-0">
+        <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 bg-white dark:bg-slate-900 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src={`${import.meta.env.BASE_URL}icon.svg`}
@@ -599,8 +624,8 @@ export const App: React.FC = () => {
               aria-hidden="true"
               className="w-9 h-9 rounded-xl shrink-0 select-none"
             />
-            <span className="font-bold text-base tracking-tight text-slate-900 truncate">
-              Nadaj<span className="text-blue-600">.to</span>
+            <span className="font-bold text-base tracking-tight text-slate-900 dark:text-slate-100 truncate">
+              Nadaj<span className="text-blue-600 dark:text-blue-400">.to</span>
             </span>
           </div>
 
@@ -612,24 +637,24 @@ export const App: React.FC = () => {
                 onClick={() => setCityDropdownOpen((prev) => !prev)}
                 aria-label={`Wybrana miejscowość: ${currentCityName}`}
                 aria-expanded={cityDropdownOpen}
-                className="flex items-center gap-1 px-2.5 h-9 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                className="flex items-center gap-1 px-2.5 h-9 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
               >
                 <span className="max-w-[92px] truncate">{currentCityName}</span>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
               </button>
 
               {cityDropdownOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-44 bg-white rounded-xl shadow-lg border border-slate-200 py-1 z-50 text-xs">
+                <div className="absolute right-0 top-full mt-1.5 w-44 bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-50 text-xs">
                   {POPULAR_CITIES.map((city) => (
                     <button
                       key={city.name}
                       type="button"
                       onClick={() => handleSelectCoordinates(city.lat, city.lng, city.name, city.zoom)}
-                      className="w-full text-left px-3 py-2 hover:bg-blue-50 hover:text-blue-700 font-medium text-slate-700 transition-colors flex items-center justify-between cursor-pointer"
+                      className="w-full text-left px-3 py-2 hover:bg-blue-50 dark:hover:bg-blue-500/15 hover:text-blue-700 dark:hover:text-blue-300 font-medium text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-between cursor-pointer"
                     >
                       <span>{city.name}</span>
                       {currentCityName === city.name && (
-                        <Check className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
+                        <Check className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                       )}
                     </button>
                   ))}
@@ -639,10 +664,24 @@ export const App: React.FC = () => {
 
             <button
               type="button"
+              onClick={toggleDarkTheme}
+              aria-label={isDark ? 'Przełącz na jasny motyw' : 'Przełącz na ciemny motyw'}
+              title={isDark ? 'Jasny motyw' : 'Ciemny motyw'}
+              className="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
+              ) : (
+                <Moon className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setInfoModalOpen(true)}
               aria-label="Informacje o danych i źródłach"
               title="Informacje o danych"
-              className="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
             >
               <Info className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -652,7 +691,7 @@ export const App: React.FC = () => {
               onClick={() => setSidebarOpen(false)}
               aria-label="Zwiń panel boczny"
               title="Zwiń panel boczny"
-              className="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
             >
               <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -661,7 +700,7 @@ export const App: React.FC = () => {
 
         {/* Zawartość panelu bocznego */}
         {selectedPoint ? (
-          <div className="flex-1 overflow-y-auto overscroll-contain thin-scrollbar p-4 bg-slate-50/40">
+          <div className="flex-1 overflow-y-auto overscroll-contain thin-scrollbar p-4 bg-slate-50/40 dark:bg-slate-950/50">
             <PointCard
               point={selectedPoint}
               stackedPoints={stackedPointsForSelected}
@@ -679,7 +718,7 @@ export const App: React.FC = () => {
         ) : (
           <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
             {/* Wyszukiwarka + filtry przypięte na górze */}
-            <div className="p-4 border-b border-slate-200/80 bg-slate-50/60 space-y-3.5 shrink-0">
+            <div className="p-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/70 space-y-3.5 shrink-0">
               <SearchBar
                 onSelectCoordinates={handleSelectCoordinates}
                 onLocateUser={handleLocateUser}
@@ -707,8 +746,8 @@ export const App: React.FC = () => {
             </div>
 
             {/* Pasek wyników i sortowania */}
-            <div className="px-4 py-2 bg-white border-b border-slate-100 flex items-center justify-between text-xs shrink-0">
-              <span className="font-semibold text-slate-800 text-[13px] tabular-nums">
+            <div className="px-4 py-2 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs shrink-0">
+              <span className="font-semibold text-slate-800 dark:text-slate-200 text-[13px] tabular-nums">
                 {userLocation ? 'Najbliższe punkty' : 'Punkty nadania'} ({sortedPointsWithDistance.length.toLocaleString('pl-PL')})
               </span>
 
@@ -717,15 +756,15 @@ export const App: React.FC = () => {
                   type="button"
                   onClick={() => setDesktopSortOpen((prev) => !prev)}
                   aria-expanded={desktopSortOpen}
-                  className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                 >
-                  <ArrowUpDown className="w-3 h-3 text-slate-500" aria-hidden="true" />
+                  <ArrowUpDown className="w-3 h-3 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                   <span>{sortLabel}</span>
                   <ChevronDown className="w-3 h-3 text-slate-400" aria-hidden="true" />
                 </button>
 
                 {desktopSortOpen && (
-                  <div className="absolute right-0 top-full mt-1.5 w-36 bg-white rounded-xl shadow-lg border border-slate-200 py-1 z-50 text-xs">
+                  <div className="absolute right-0 top-full mt-1.5 w-36 bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-50 text-xs">
                     {(['distance', 'name', 'carrier'] as const).map((option) => (
                       <button
                         key={option}
@@ -734,7 +773,7 @@ export const App: React.FC = () => {
                           setSortBy(option);
                           setDesktopSortOpen(false);
                         }}
-                        className="w-full text-left px-3 py-2 hover:bg-blue-50 hover:text-blue-700 font-medium text-slate-700 flex items-center justify-between cursor-pointer"
+                        className="w-full text-left px-3 py-2 hover:bg-blue-50 dark:hover:bg-blue-500/15 hover:text-blue-700 dark:hover:text-blue-300 font-medium text-slate-700 dark:text-slate-200 flex items-center justify-between cursor-pointer"
                       >
                         <span>
                           {option === 'distance'
@@ -743,7 +782,7 @@ export const App: React.FC = () => {
                             ? 'Nazwa A–Z'
                             : 'Przewoźnik'}
                         </span>
-                        {sortBy === option && <Check className="w-3.5 h-3.5 text-blue-600" />}
+                        {sortBy === option && <Check className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />}
                       </button>
                     ))}
                   </div>
@@ -752,16 +791,16 @@ export const App: React.FC = () => {
             </div>
 
             {/* Lista punktów */}
-            <div className="flex-1 overflow-y-auto overscroll-contain thin-scrollbar p-3 space-y-2 bg-slate-50/30">
+            <div className="flex-1 overflow-y-auto overscroll-contain thin-scrollbar p-3 space-y-2 bg-slate-50/30 dark:bg-slate-950/40">
               {isLoading ? (
                 <div className="flex flex-col items-center justify-center py-14 gap-2.5 text-slate-400">
-                  <Loader2 className="w-7 h-7 animate-spin text-blue-600" />
+                  <Loader2 className="w-7 h-7 animate-spin text-blue-600 dark:text-blue-400" />
                   <span className="text-xs font-medium">Ładowanie punktów...</span>
                 </div>
               ) : sortedPointsWithDistance.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-14 gap-2 text-center px-4">
-                  <p className="text-[13px] font-semibold text-slate-800">Brak punktów</p>
-                  <p className="text-xs text-slate-500">Zmień aktywne filtry.</p>
+                  <p className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">Brak punktów</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Zmień aktywne filtry.</p>
                   <button
                     type="button"
                     onClick={handleResetFilters}
@@ -773,8 +812,8 @@ export const App: React.FC = () => {
               ) : (
                 <>
                   {!userLocation && (
-                    <div className="px-3 py-2.5 rounded-xl bg-blue-50/75 border border-blue-200/75 flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-slate-700 leading-snug">
+                    <div className="px-3 py-2.5 rounded-xl bg-blue-50/75 dark:bg-blue-500/15 border border-blue-200/75 dark:border-blue-500/30 flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-slate-700 dark:text-slate-200 leading-snug">
                         Pokaż punkty najbliżej Ciebie
                       </span>
                       <button
@@ -817,9 +856,9 @@ export const App: React.FC = () => {
                 onClick={() => setSidebarOpen(true)}
                 aria-label="Rozwiń panel boczny"
                 title="Rozwiń panel boczny"
-                className="w-11 h-11 rounded-xl bg-white/97 backdrop-blur-md hover:bg-white border border-slate-200/90 shadow-md text-slate-700 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="w-11 h-11 rounded-xl bg-white/97 dark:bg-slate-900/95 backdrop-blur-md hover:bg-white dark:hover:bg-slate-800 border border-slate-200/90 dark:border-slate-700/85 shadow-md text-slate-700 dark:text-slate-200 flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
-                <PanelLeftOpen className="w-5 h-5 text-blue-600" aria-hidden="true" />
+                <PanelLeftOpen className="w-5 h-5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
               </button>
               <div className="flex-1 min-w-0">
                 <SearchBar
@@ -879,14 +918,14 @@ export const App: React.FC = () => {
                 aria-label="Otwórz filtry punktów"
                 className={`relative flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold shrink-0 cursor-pointer border shadow-xs transition-colors ${
                   activeFeatureFilterCount > 0
-                    ? 'bg-blue-50 text-blue-700 border-blue-200'
-                    : 'bg-white/95 backdrop-blur-md text-slate-700 border-slate-200/80 hover:bg-white'
+                    ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/40'
+                    : 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700/80 hover:bg-white dark:hover:bg-slate-800'
                 }`}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Filtry</span>
                 {activeFeatureFilterCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[11px] font-semibold bg-blue-200/70 text-blue-800 leading-tight">
+                  <span className="px-1.5 py-0.2 rounded-full text-[11px] font-semibold bg-blue-200/70 dark:bg-blue-500/30 text-blue-800 dark:text-blue-200 leading-tight">
                     {activeFeatureFilterCount}
                   </span>
                 )}
@@ -897,11 +936,26 @@ export const App: React.FC = () => {
                 type="button"
                 onClick={() => setMobileCityModalOpen(true)}
                 aria-label={`Wybrana miejscowość: ${currentCityName}`}
-                className="flex items-center gap-1 h-9 px-3 rounded-xl bg-white/95 backdrop-blur-md border border-slate-200/80 shadow-xs text-xs font-semibold text-slate-700 shrink-0 cursor-pointer hover:bg-white"
+                className="flex items-center gap-1 h-9 px-3 rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 shadow-xs text-xs font-semibold text-slate-700 dark:text-slate-200 shrink-0 cursor-pointer hover:bg-white dark:hover:bg-slate-800"
               >
-                <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
+                <MapPin className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
                 <span className="max-w-[90px] truncate">{currentCityName}</span>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+              </button>
+
+              {/* Przełącznik ciemnego motywu (Mobile) */}
+              <button
+                type="button"
+                onClick={toggleDarkTheme}
+                aria-label={isDark ? 'Przełącz na jasny motyw' : 'Przełącz na ciemny motyw'}
+                title={isDark ? 'Jasny motyw' : 'Ciemny motyw'}
+                className="flex items-center justify-center w-9 h-9 rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 shadow-xs text-slate-700 dark:text-slate-200 shrink-0 cursor-pointer hover:bg-white dark:hover:bg-slate-800"
+              >
+                {isDark ? (
+                  <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
+                ) : (
+                  <Moon className="w-4 h-4" aria-hidden="true" />
+                )}
               </button>
 
               {/* Chipy przewoźników */}
@@ -919,8 +973,8 @@ export const App: React.FC = () => {
                 aria-pressed={featureFilters.only247}
                 className={`flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold shrink-0 cursor-pointer border shadow-xs transition-colors ${
                   featureFilters.only247
-                    ? 'bg-blue-50 text-blue-700 border-blue-200'
-                    : 'bg-white/95 backdrop-blur-md text-slate-700 border-slate-200/80'
+                    ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/40'
+                    : 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700/80'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -935,8 +989,8 @@ export const App: React.FC = () => {
                 aria-pressed={featureFilters.onlyAutomaty}
                 className={`flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold shrink-0 cursor-pointer border shadow-xs transition-colors ${
                   featureFilters.onlyAutomaty
-                    ? 'bg-blue-50 text-blue-700 border-blue-200'
-                    : 'bg-white/95 backdrop-blur-md text-slate-700 border-slate-200/80'
+                    ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/40'
+                    : 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700/80'
                 }`}
               >
                 <Package className="w-3.5 h-3.5" aria-hidden="true" />
@@ -951,8 +1005,8 @@ export const App: React.FC = () => {
                 aria-pressed={featureFilters.onlyLabelFree}
                 className={`flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold shrink-0 cursor-pointer border shadow-xs transition-colors ${
                   featureFilters.onlyLabelFree
-                    ? 'bg-blue-50 text-blue-700 border-blue-200'
-                    : 'bg-white/95 backdrop-blur-md text-slate-700 border-slate-200/80'
+                    ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/40'
+                    : 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700/80'
                 }`}
               >
                 <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
@@ -975,6 +1029,7 @@ export const App: React.FC = () => {
           onLocateUser={handleLocateUser}
           isLocating={isLocating}
           mobileSheetState={bottomSheetState}
+          isDark={isDark}
         />
 
         {/* Powiadomienia Toast zakotwiczone wewnątrz obszaru mapy (brak kolizji z panelem bocznym lub chipami) */}
@@ -995,12 +1050,12 @@ export const App: React.FC = () => {
             <div className="w-full flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 {selectedCarrierCount > 1 ? (
-                  <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-800 truncate">
-                    <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-800 dark:text-slate-100 truncate">
+                    <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0" />
                     <span>Wspólny punkt · {selectedCarrierCount} sieci</span>
                   </span>
                 ) : (
-                  <span className="text-[13px] font-semibold text-slate-800 truncate">
+                  <span className="text-[13px] font-semibold text-slate-800 dark:text-slate-100 truncate">
                     {CARRIER_CONFIG[selectedPoint.carrier].shortName}
                     {selectedPoint.code ? ` · ${selectedPoint.code}` : ''}
                   </span>
@@ -1013,7 +1068,7 @@ export const App: React.FC = () => {
                   handleCloseSelectedPoint();
                 }}
                 aria-label="Zamknij szczegóły punktu"
-                className="hit-expand w-9 h-9 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center cursor-pointer shrink-0"
+                className="hit-expand w-9 h-9 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1022,7 +1077,7 @@ export const App: React.FC = () => {
             <div className="w-full flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Heart className="w-4 h-4 fill-rose-500 text-rose-500 shrink-0" aria-hidden="true" />
-                <span className="font-semibold text-slate-900 text-[13px] truncate tabular-nums">
+                <span className="font-semibold text-slate-900 dark:text-slate-100 text-[13px] truncate tabular-nums">
                   Ulubione ({favoritePointsWithDistance.length})
                 </span>
               </div>
@@ -1032,7 +1087,7 @@ export const App: React.FC = () => {
                   e.stopPropagation();
                   handleMobileTabChange('map');
                 }}
-                className="h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer shrink-0"
+                className="h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer shrink-0"
               >
                 Wróć do mapy
               </button>
@@ -1043,17 +1098,17 @@ export const App: React.FC = () => {
                 <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                 {userLocation && nearestItem ? (
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="font-mono font-bold text-slate-900 text-[13px] shrink-0">
+                    <span className="font-mono font-bold text-slate-900 dark:text-slate-100 text-[13px] shrink-0">
                       {nearestItem.point.code}
                     </span>
                     {nearestItem.distanceKm !== undefined && (
-                      <span className="text-xs font-medium text-slate-500 truncate tabular-nums">
+                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate tabular-nums">
                         · {formatDistance(nearestItem.distanceKm)}
                       </span>
                     )}
                   </div>
                 ) : (
-                  <span className="font-semibold text-slate-900 text-[13px] truncate">
+                  <span className="font-semibold text-slate-900 dark:text-slate-100 text-[13px] truncate">
                     Punkty nadania
                   </span>
                 )}
@@ -1098,7 +1153,7 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleSheetStateChange('half')}
-                  className="press-control inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold cursor-pointer"
+                  className="press-control inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 text-xs font-semibold cursor-pointer"
                 >
                   <span>Lista</span>
                   <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1109,7 +1164,7 @@ export const App: React.FC = () => {
             <div className="w-full flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                <span className="font-semibold text-slate-900 text-[13px] truncate tabular-nums">
+                <span className="font-semibold text-slate-900 dark:text-slate-100 text-[13px] truncate tabular-nums">
                   {userLocation ? 'W pobliżu' : 'Punkty nadania'} ({sortedPointsWithDistance.length.toLocaleString('pl-PL')})
                 </span>
               </div>
@@ -1122,8 +1177,8 @@ export const App: React.FC = () => {
                     aria-label="Otwórz filtry"
                     className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
                       hasAnyActiveFilters
-                        ? 'bg-blue-50 text-blue-700 border-blue-200'
-                        : 'bg-slate-100 text-slate-700 border-transparent hover:bg-slate-200/70'
+                        ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/40'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-transparent hover:bg-slate-200/70 dark:hover:bg-slate-700'
                     }`}
                   >
                     <SlidersHorizontal className="w-3 h-3" aria-hidden="true" />
@@ -1136,14 +1191,14 @@ export const App: React.FC = () => {
                     type="button"
                     onClick={() => setMobileSortOpen((prev) => !prev)}
                     aria-expanded={mobileSortOpen}
-                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                   >
-                    <ArrowUpDown className="w-3 h-3 text-slate-500" aria-hidden="true" />
+                    <ArrowUpDown className="w-3 h-3 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                     <span>{sortLabel}</span>
                   </button>
 
                   {mobileSortOpen && (
-                    <div className="absolute right-0 top-full mt-1.5 w-36 bg-white rounded-xl shadow-lg border border-slate-200 py-1 z-50 text-xs">
+                    <div className="absolute right-0 top-full mt-1.5 w-36 bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-50 text-xs">
                       {(['distance', 'name', 'carrier'] as const).map((option) => (
                         <button
                           key={option}
@@ -1152,7 +1207,7 @@ export const App: React.FC = () => {
                             setSortBy(option);
                             setMobileSortOpen(false);
                           }}
-                          className="w-full text-left px-3 py-2 hover:bg-blue-50 hover:text-blue-700 font-medium text-slate-700 flex items-center justify-between cursor-pointer"
+                          className="w-full text-left px-3 py-2 hover:bg-blue-50 dark:hover:bg-blue-500/15 hover:text-blue-700 dark:hover:text-blue-300 font-medium text-slate-700 dark:text-slate-200 flex items-center justify-between cursor-pointer"
                         >
                           <span>
                             {option === 'distance'
@@ -1161,7 +1216,7 @@ export const App: React.FC = () => {
                               ? 'Nazwa A–Z'
                               : 'Przewoźnik'}
                           </span>
-                          {sortBy === option && <Check className="w-3.5 h-3.5 text-blue-600" />}
+                          {sortBy === option && <Check className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />}
                         </button>
                       ))}
                     </div>
@@ -1190,11 +1245,11 @@ export const App: React.FC = () => {
         ) : mobileTab === 'favorites' ? (
           favoritePointsWithDistance.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 px-4 text-center gap-2">
-              <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center">
+              <div className="w-11 h-11 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-500 dark:text-rose-400 flex items-center justify-center">
                 <Heart className="w-5 h-5" aria-hidden="true" />
               </div>
-              <p className="text-[13px] font-semibold text-slate-900">Brak ulubionych</p>
-              <p className="text-xs text-slate-500 max-w-xs">
+              <p className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">Brak ulubionych</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs">
                 Zapisuj punkty sercem, aby mieć je pod ręką.
               </p>
               <button
@@ -1222,13 +1277,13 @@ export const App: React.FC = () => {
           )
         ) : isLoading ? (
           <div className="flex flex-col items-center justify-center py-10 gap-2 text-slate-400">
-            <Loader2 className="w-7 h-7 animate-spin text-blue-600" />
+            <Loader2 className="w-7 h-7 animate-spin text-blue-600 dark:text-blue-400" />
             <span className="text-xs font-medium">Ładowanie punktów...</span>
           </div>
         ) : sortedPointsWithDistance.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-10 gap-2 text-center px-4">
-            <p className="text-[13px] font-semibold text-slate-800">Brak punktów</p>
-            <p className="text-xs text-slate-500">Zmień aktywne filtry.</p>
+            <p className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">Brak punktów</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Zmień aktywne filtry.</p>
             <button
               type="button"
               onClick={handleResetFilters}
@@ -1241,8 +1296,8 @@ export const App: React.FC = () => {
         ) : (
           <div className="space-y-2 pt-1">
             {!userLocation && (
-              <div className="px-3 py-2.5 rounded-xl bg-blue-50/75 border border-blue-200/75 flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-700 leading-snug">
+              <div className="px-3 py-2.5 rounded-xl bg-blue-50/75 dark:bg-blue-500/15 border border-blue-200/75 dark:border-blue-500/30 flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-slate-700 dark:text-slate-200 leading-snug">
                   Włącz lokalizację, by znaleźć najbliższe
                 </span>
                 <button
@@ -1288,18 +1343,18 @@ export const App: React.FC = () => {
           onClick={() => setMobileFiltersOpen(false)}
         >
           <div
-            className="w-full bg-white rounded-t-2xl max-h-[86dvh] flex flex-col shadow-2xl border-t border-slate-200 pb-[max(1rem,env(safe-area-inset-bottom,0px))]"
+            className="w-full bg-white dark:bg-slate-900 rounded-t-2xl max-h-[86dvh] flex flex-col shadow-2xl border-t border-slate-200 dark:border-slate-800 pb-[max(1rem,env(safe-area-inset-bottom,0px))]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 pt-2.5 pb-3 border-b border-slate-100 flex flex-col items-center shrink-0">
-              <div className="w-10 h-1 rounded-full bg-slate-300 mb-2.5" />
+            <div className="px-5 pt-2.5 pb-3 border-b border-slate-100 dark:border-slate-800 flex flex-col items-center shrink-0">
+              <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mb-2.5" />
               <div className="w-full flex items-center justify-between">
-                <h2 className="text-base font-bold text-slate-900">Filtry</h2>
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Filtry</h2>
                 <button
                   type="button"
                   onClick={() => setMobileFiltersOpen(false)}
                   aria-label="Zamknij filtry"
-                  className="touch-target w-11 h-11 rounded-xl text-slate-500 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+                  className="touch-target w-11 h-11 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -1323,12 +1378,12 @@ export const App: React.FC = () => {
               />
             </div>
 
-            <div className="px-4 pt-3 border-t border-slate-100 flex items-center gap-2.5 shrink-0">
+            <div className="px-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2.5 shrink-0">
               {hasAnyActiveFilters && (
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="touch-target h-11 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[13px] font-semibold text-slate-700 cursor-pointer"
+                  className="touch-target h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-[13px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
                 >
                   Wyczyść
                 </button>
@@ -1355,18 +1410,18 @@ export const App: React.FC = () => {
           onClick={() => setMobileCityModalOpen(false)}
         >
           <div
-            className="w-full bg-white rounded-t-2xl max-h-[75dvh] flex flex-col shadow-2xl border-t border-slate-200 pb-[max(1rem,env(safe-area-inset-bottom,0px))]"
+            className="w-full bg-white dark:bg-slate-900 rounded-t-2xl max-h-[75dvh] flex flex-col shadow-2xl border-t border-slate-200 dark:border-slate-800 pb-[max(1rem,env(safe-area-inset-bottom,0px))]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 pt-2.5 pb-3 border-b border-slate-100 flex flex-col items-center shrink-0">
-              <div className="w-10 h-1 rounded-full bg-slate-300 mb-2.5" />
+            <div className="px-5 pt-2.5 pb-3 border-b border-slate-100 dark:border-slate-800 flex flex-col items-center shrink-0">
+              <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mb-2.5" />
               <div className="w-full flex items-center justify-between">
-                <h2 className="text-base font-bold text-slate-900">Wybierz miasto</h2>
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Wybierz miasto</h2>
                 <button
                   type="button"
                   onClick={() => setMobileCityModalOpen(false)}
                   aria-label="Zamknij wybór miasta"
-                  className="touch-target w-11 h-11 rounded-xl text-slate-500 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+                  className="touch-target w-11 h-11 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -1383,12 +1438,12 @@ export const App: React.FC = () => {
                     onClick={() => handleSelectCoordinates(city.lat, city.lng, city.name, city.zoom)}
                     className={`touch-target h-11 px-3.5 rounded-xl text-[13px] border flex items-center justify-between cursor-pointer transition-colors ${
                       isActive
-                        ? 'bg-blue-50 text-blue-800 border-blue-300 font-semibold'
-                        : 'bg-slate-50/80 text-slate-700 border-slate-200 font-medium hover:bg-slate-100'
+                        ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-800 dark:text-blue-300 border-blue-300 dark:border-blue-500/40 font-semibold'
+                        : 'bg-slate-50/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 font-medium hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
                     <span>{city.name}</span>
-                    {isActive && <Check className="w-4 h-4 text-blue-600" aria-hidden="true" />}
+                    {isActive && <Check className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />}
                   </button>
                 );
               })}
@@ -1407,21 +1462,21 @@ export const App: React.FC = () => {
           onClick={() => setGpsPromptError(null)}
         >
           <div
-            className="point-reveal w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200/90 p-5 text-center space-y-4"
+            className="point-reveal w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 p-5 text-center space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mx-auto w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200/80 text-blue-600 flex items-center justify-center">
+            <div className="mx-auto w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-500/15 border border-blue-200/80 dark:border-blue-500/30 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <Crosshair className="w-6 h-6" aria-hidden="true" />
             </div>
 
             <div className="space-y-1.5">
-              <h2 id="gps-prompt-title" className="text-base font-bold text-slate-900">
+              <h2 id="gps-prompt-title" className="text-base font-bold text-slate-900 dark:text-slate-100">
                 Włącz GPS w urządzeniu
               </h2>
-              <p className="text-[13px] text-slate-600 leading-relaxed">
+              <p className="text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
                 {gpsPromptError}
               </p>
-              <p className="text-xs text-slate-500 leading-relaxed">
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                 Włącz lokalizację (GPS) i zezwól przeglądarce na dostęp, aby szybko znaleźć najbliższy punkt nadania.
               </p>
             </div>
@@ -1430,7 +1485,7 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setGpsPromptError(null)}
-                className="flex-1 touch-target h-11 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[13px] font-semibold text-slate-700 transition-colors cursor-pointer"
+                className="flex-1 touch-target h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-[13px] font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
               >
                 Zamknij
               </button>
