@@ -24,6 +24,18 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    chunkSizeWarningLimit: 1100,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom'],
+          'maplibre-vendor': ['maplibre-gl', 'pmtiles'],
+          'spatial-vendor': ['kdbush', 'geokdbush'],
+        },
+      },
+    },
+  },
   server: {
     host: true,
     port: 3000,
