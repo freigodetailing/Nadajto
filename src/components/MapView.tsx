@@ -674,8 +674,8 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
           'text-optional': true,
         },
         paint: {
-          'text-color': effectiveDarkMap ? '#E2E8F0' : '#334155',
-          'text-halo-color': effectiveDarkMap ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.92)',
+          'text-color': effectiveDarkMap ? '#E8EAED' : '#334155',
+          'text-halo-color': effectiveDarkMap ? 'rgba(32,33,36,0.92)' : 'rgba(255,255,255,0.92)',
           'text-halo-width': 2.2,
           'text-halo-blur': 0.5,
         },
@@ -954,7 +954,7 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
   }, [userLocation, mapLoaded, styleVersion]);
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#e5e7eb] dark:bg-[#0B1120]">
+    <div className="relative w-full h-full overflow-hidden bg-[#e5e7eb] dark:bg-[#202124]">
       <div ref={mapContainer} className="w-full h-full" />
 
       {/* 1. Desktop: Przełącznik motywu bezpośrednio nad przełącznikiem Mapa / Satelita (prawy górny róg) */}

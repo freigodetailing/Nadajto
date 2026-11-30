@@ -18,6 +18,8 @@
       try {
         if (localStorage.getItem('nadajto_theme') === 'dark') {
           document.documentElement.classList.add('dark');
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', '#202124');
         }
       } catch (e) {}
     </script>

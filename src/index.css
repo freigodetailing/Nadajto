@@ -8,6 +8,17 @@
 
 .dark {
   color-scheme: dark;
+  /* Neutralna grafitowa paleta oparta na #202124 i jego odcieniach */
+  --color-slate-950: #17181a;
+  --color-slate-900: #202124;
+  --color-slate-800: #292a2d;
+  --color-slate-700: #3c4043;
+  --color-slate-600: #5f6368;
+  --color-slate-500: #80868b;
+  --color-slate-400: #9aa0a6;
+  --color-slate-300: #bdc1c6;
+  --color-slate-200: #dadce0;
+  --color-slate-100: #e8eaed;
 }
 
 html, body, #root {
@@ -114,9 +125,9 @@ html, body, #root {
   line-height: 1.2 !important;
 }
 .dark .maplibregl-ctrl-scale {
-  background-color: rgba(15, 23, 42, 0.9) !important;
-  border-color: rgba(148, 163, 184, 0.5) !important;
-  color: #e2e8f0 !important;
+  background-color: rgba(32, 33, 36, 0.92) !important;
+  border-color: rgba(154, 160, 166, 0.5) !important;
+  color: #e8eaed !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important;
 }
 
@@ -128,28 +139,28 @@ html, body, #root {
   border: 1px solid rgba(226, 232, 240, 0.9) !important;
 }
 .dark .maplibregl-ctrl-group {
-  background-color: rgba(15, 23, 42, 0.92) !important;
-  border-color: rgba(51, 65, 85, 0.85) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
+  background-color: rgba(32, 33, 36, 0.94) !important;
+  border-color: rgba(60, 64, 67, 0.9) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45) !important;
 }
 .dark .maplibregl-ctrl-group button + button {
-  border-top-color: rgba(51, 65, 85, 0.8) !important;
+  border-top-color: rgba(60, 64, 67, 0.85) !important;
 }
 .dark .maplibregl-ctrl-group button:hover {
-  background-color: rgba(30, 41, 59, 0.95) !important;
+  background-color: rgba(41, 42, 45, 0.98) !important;
 }
 .dark .maplibregl-ctrl-group .maplibregl-ctrl-icon {
   filter: invert(0.92) hue-rotate(180deg);
 }
 .dark .maplibregl-ctrl-attrib {
-  background-color: rgba(15, 23, 42, 0.85) !important;
-  color: #94a3b8 !important;
+  background-color: rgba(32, 33, 36, 0.88) !important;
+  color: #9aa0a6 !important;
 }
 .dark .maplibregl-ctrl-attrib a {
-  color: #cbd5e1 !important;
+  color: #bdc1c6 !important;
 }
 .dark .maplibregl-ctrl-attrib-button {
-  background-color: rgba(15, 23, 42, 0.9) !important;
+  background-color: rgba(32, 33, 36, 0.92) !important;
   filter: invert(0.9);
 }
 

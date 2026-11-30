@@ -123,7 +123,7 @@ export const App: React.FC = () => {
       if (typeof document !== 'undefined') {
         document.documentElement.classList.toggle('dark', next);
         const metaTheme = document.querySelector('meta[name="theme-color"]');
-        if (metaTheme) metaTheme.setAttribute('content', next ? '#0F172A' : '#2563EB');
+        if (metaTheme) metaTheme.setAttribute('content', next ? '#202124' : '#2563EB');
       }
       try {
         localStorage.setItem('nadajto_theme', next ? 'dark' : 'light');
