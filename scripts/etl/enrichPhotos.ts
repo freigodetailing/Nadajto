@@ -1,4 +1,10 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { CarrierId, ParcelPoint } from '../../src/types/parcel';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 interface OverpassElement {
   lat?: number;
@@ -52,6 +58,33 @@ function resolveDirectImageUrl(tags: Record<string, string>): string | null {
  * z OpenStreetMap (w tym bezpośrednie linki CDN DHL/DPD oraz Wikimedia Commons).
  */
 export async function enrichPointsWithOsmPhotos(points: ParcelPoint[]): Promise<number> {
+  let matchedCount = 0;
+
+  // 1. Gwarantowana baza zweryfikowanych zdjęć z repozytorium (działa niezawodnie także w GitHub Actions)
+  const fixturePath = path.resolve(__dirname, 'fixtures/osm-photos.json');
+  const byPointId = new Map<string, ParcelPoint>();
+  for (const p of points) {
+    if (p.carrier !== 'inpost') {
+      byPointId.set(p.id, p);
+    }
+  }
+
+  if (fs.existsSync(fixturePath)) {
+    try {
+      const cachedMap = JSON.parse(fs.readFileSync(fixturePath, 'utf-8')) as Record<string, string>;
+      for (const [id, url] of Object.entries(cachedMap)) {
+        const pt = byPointId.get(id);
+        if (pt && !pt.imageUrl && url) {
+          pt.imageUrl = url;
+          matchedCount++;
+        }
+      }
+    } catch (err) {
+      console.warn('  [OSM Photos] Nie udało się wczytać fixtures/osm-photos.json:', err);
+    }
+  }
+
+  // 2. Próba dociągnięcia nowych zdjęć z Overpass API na żywo
   const query = `
 [out:json][timeout:45];
 (
@@ -89,8 +122,8 @@ out body;
   }
 
   if (elements.length === 0) {
-    console.warn('  [OSM Photos] Brak odpowiedzi z Overpass API — pomijam wzbogacanie zdjęć.');
-    return 0;
+    console.log(`  [OSM Photos] Overpass niedostępny — zachowano ${matchedCount} zdjęć z bazy lokalnej.`);
+    return matchedCount;
   }
 
   // Indeks pomocniczy po carrier+code oraz lista punktów wg przewoźnika do dopasowania przestrzennego <= 35 m
@@ -111,8 +144,6 @@ out body;
       byCarrierCode.set(`${p.carrier}:${p.code.toUpperCase()}`, p);
     }
   }
-
-  let matchedCount = 0;
 
   for (const el of elements) {
     const tags = el.tags;
