@@ -11,41 +11,66 @@ export interface MultiCarrierGroup {
   address: string;
 }
 
+const DEFAULT_TILES = ['35_21', '34_20', '35_20', '36_21', '34_21', '36_20'];
+
 export class ParcelDataLoader {
   private points: ParcelPoint[] = [];
   private pointIndex: KDBush | null = null;
   private manifest: MetaManifest | null = null;
   private baseUrl: string = import.meta.env.BASE_URL || '/';
 
-  public async init(): Promise<ParcelPoint[]> {
+  private async fetchTile(tileId: string): Promise<ParcelPoint[]> {
     try {
-      const metaRes = await fetch(`${this.baseUrl}data/meta.json`);
-      if (metaRes.ok) {
-        this.manifest = await metaRes.json() as MetaManifest;
+      const res = await fetch(`${this.baseUrl}data/tiles/${tileId}.json`);
+      if (res.ok) {
+        const data = (await res.json()) as CompactTileData;
+        return unpackTileData(data);
       }
-    } catch (e) {
-      console.warn('Nie udało się pobrać meta.json:', e);
+    } catch {
+      // Ignoruj brakujące kafelki
+    }
+    return [];
+  }
+
+  public async init(): Promise<ParcelPoint[]> {
+    // Pobieramy meta.json oraz znane kafelki jednocześnie (oszczędność 1 RTT na starcie)
+    const metaPromise = fetch(`${this.baseUrl}data/meta.json`)
+      .then(async (res) => (res.ok ? ((await res.json()) as MetaManifest) : null))
+      .catch((e) => {
+        console.warn('Nie udało się pobrać meta.json:', e);
+        return null;
+      });
+
+    const tilePromises = new Map<string, Promise<ParcelPoint[]>>();
+    for (const tileId of DEFAULT_TILES) {
+      tilePromises.set(tileId, this.fetchTile(tileId));
     }
 
-    const tilesToLoad = this.manifest?.tiles && this.manifest.tiles.length > 0
-      ? this.manifest.tiles
-      : ['34_20', '34_21', '35_20', '35_21', '36_20', '36_21'];
-    const loadedPoints: ParcelPoint[] = [];
+    const manifest = await metaPromise;
+    this.manifest = manifest;
 
-    await Promise.all(
-      tilesToLoad.map(async (tileId) => {
-        try {
-          const res = await fetch(`${this.baseUrl}data/tiles/${tileId}.json`);
-          if (res.ok) {
-            const data = await res.json() as CompactTileData;
-            const points = unpackTileData(data);
-            loadedPoints.push(...points);
-          }
-        } catch {
-          // Ignoruj brakujące kafelki
+    if (manifest?.tiles && manifest.tiles.length > 0) {
+      for (const tileId of manifest.tiles) {
+        if (!tilePromises.has(tileId)) {
+          tilePromises.set(tileId, this.fetchTile(tileId));
         }
-      })
-    );
+      }
+    }
+
+    const chunks = await Promise.all(tilePromises.values());
+    let totalCount = 0;
+    for (let i = 0; i < chunks.length; i++) {
+      totalCount += chunks[i].length;
+    }
+
+    const loadedPoints = new Array<ParcelPoint>(totalCount);
+    let offset = 0;
+    for (let i = 0; i < chunks.length; i++) {
+      const chunk = chunks[i];
+      for (let j = 0; j < chunk.length; j++) {
+        loadedPoints[offset++] = chunk[j];
+      }
+    }
 
     this.points = loadedPoints;
     this.rebuildIndex();

@@ -472,9 +472,12 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
 
-    const geojsonData: GeoJSON.FeatureCollection = {
-      type: 'FeatureCollection',
-      features: activeGroupedIndex.groups.map((group) => ({
+    const groups = activeGroupedIndex.groups;
+    const groupCount = groups.length;
+    const features = new Array<GeoJSON.Feature>(groupCount);
+    for (let i = 0; i < groupCount; i++) {
+      const group = groups[i];
+      features[i] = {
         type: 'Feature',
         geometry: {
           type: 'Point',
@@ -482,10 +485,6 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
         },
         properties: {
           id: group.groupId,
-          code: group.primaryPoint.code,
-          carrier: group.primaryPoint.carrier,
-          isMultiCarrier: group.isMultiCarrier,
-          carrierCount: group.carriers.length,
           iconImage: group.isMultiCarrier
             ? `pin-multi-${group.carrierKey}`
             : `pin-${group.primaryPoint.carrier}`,
@@ -493,7 +492,12 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
             ? `${group.carriers.length} sieci`
             : group.primaryPoint.code,
         },
-      })),
+      };
+    }
+
+    const geojsonData: GeoJSON.FeatureCollection = {
+      type: 'FeatureCollection',
+      features,
     };
 
     if (map.getSource('parcel-points')) {

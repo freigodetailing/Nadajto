@@ -19,6 +19,20 @@ const CARRIER_ORDER_INDEX: Record<CarrierId, number> = {
   poczta: 5,
 };
 
+// Prekomputowana tabela 64 kombinacji przewoźników (bitmask 0..63) — zero alokacji w pętli 130k razy
+const CARRIERS_BY_MASK: CarrierId[][] = new Array(64);
+const CARRIER_KEY_BY_MASK: string[] = new Array(64);
+for (let mask = 0; mask < 64; mask++) {
+  const list: CarrierId[] = [];
+  for (let k = 0; k < CARRIER_DISPLAY_ORDER.length; k++) {
+    if ((mask & (1 << k)) !== 0) {
+      list.push(CARRIER_DISPLAY_ORDER[k]);
+    }
+  }
+  CARRIERS_BY_MASK[mask] = list;
+  CARRIER_KEY_BY_MASK[mask] = list.join('_');
+}
+
 /** Promień (w metrach), poniżej którego punkty traktujemy jako jedno miejsce / punkt zbiorczy. */
 export const MULTI_CARRIER_RADIUS_M = 28;
 
@@ -140,25 +154,24 @@ export function buildSpatialPointGroups(
     const cluster = clusters[i];
     const items = cluster.items;
 
-    if (items.length > 1) {
+    const itemCount = items.length;
+    let mask = 0;
+
+    if (itemCount === 1) {
+      mask = 1 << CARRIER_ORDER_INDEX[items[0].carrier];
+    } else {
       items.sort((a, b) => {
         const carrierDiff = CARRIER_ORDER_INDEX[a.carrier] - CARRIER_ORDER_INDEX[b.carrier];
         if (carrierDiff !== 0) return carrierDiff;
         if (a.is247 !== b.is247) return a.is247 ? -1 : 1;
-        return a.code.localeCompare(b.code, 'pl');
+        return a.code < b.code ? -1 : a.code > b.code ? 1 : 0;
       });
+      for (let j = 0; j < itemCount; j++) {
+        mask |= 1 << CARRIER_ORDER_INDEX[items[j].carrier];
+      }
     }
 
-    // Zbieramy unikalnych przewoźników w stałej kolejności
-    const carrierMask = [false, false, false, false, false, false];
-    for (let j = 0; j < items.length; j++) {
-      carrierMask[CARRIER_ORDER_INDEX[items[j].carrier]] = true;
-    }
-    const carriers: CarrierId[] = [];
-    for (let k = 0; k < CARRIER_DISPLAY_ORDER.length; k++) {
-      if (carrierMask[k]) carriers.push(CARRIER_DISPLAY_ORDER[k]);
-    }
-
+    const carriers = CARRIERS_BY_MASK[mask];
     const primaryPoint = items[0];
     const group: PointGroup = {
       groupId: primaryPoint.id,
@@ -166,18 +179,23 @@ export function buildSpatialPointGroups(
       points: items,
       carriers,
       isMultiCarrier: carriers.length > 1,
-      carrierKey: carriers.join('_'),
-      lat: cluster.sumLat / items.length,
-      lng: cluster.sumLng / items.length,
+      carrierKey: CARRIER_KEY_BY_MASK[mask],
+      lat: itemCount === 1 ? primaryPoint.lat : cluster.sumLat / itemCount,
+      lng: itemCount === 1 ? primaryPoint.lng : cluster.sumLng / itemCount,
     };
 
     groups[i] = group;
     byGroupId.set(group.groupId, group);
 
-    for (let j = 0; j < items.length; j++) {
-      const pt = items[j];
-      byPointId.set(pt.id, items);
-      groupByPointId.set(pt.id, group);
+    if (itemCount === 1) {
+      byPointId.set(primaryPoint.id, items);
+      groupByPointId.set(primaryPoint.id, group);
+    } else {
+      for (let j = 0; j < itemCount; j++) {
+        const pt = items[j];
+        byPointId.set(pt.id, items);
+        groupByPointId.set(pt.id, group);
+      }
     }
   }
 

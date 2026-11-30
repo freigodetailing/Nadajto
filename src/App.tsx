@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, useDeferredValue } from 'react';
 import {
   MapPin,
   ChevronDown,
@@ -290,43 +290,92 @@ export const App: React.FC = () => {
 
   const favoriteIdSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
 
-  const sendableTotalCount = useMemo(() => {
-    let count = 0;
+  const defaultSendablePoints = useMemo(() => {
+    const res: ParcelPoint[] = [];
     for (let i = 0; i < allPoints.length; i++) {
-      if (allPoints[i].canSend) count++;
+      if (allPoints[i].canSend) res.push(allPoints[i]);
     }
-    return count;
+    return res;
   }, [allPoints]);
+
+  const sendableTotalCount = defaultSendablePoints.length;
+
+  const defaultGroupedIndex = useMemo(
+    () => buildSpatialPointGroups(defaultSendablePoints),
+    [defaultSendablePoints]
+  );
 
   // Domyślnie wyświetlamy wyłącznie punkty umożliwiające nadanie przesyłki
   const filteredPoints = useMemo(() => {
-    const anyKindSelected =
-      featureFilters.onlyAutomaty || featureFilters.onlyPunkty || featureFilters.onlyPlacowki;
+    if (
+      selectedCarriers.length === ALL_CARRIERS.length &&
+      activeFeatureFilterCount === 0
+    ) {
+      return defaultSendablePoints;
+    }
 
-    return allPoints.filter((point) => {
-      if (!selectedCarriers.includes(point.carrier)) return false;
-      if (!featureFilters.includeCollectOnly && !point.canSend) return false;
+    const carrierAllowed: Record<CarrierId, boolean> = {
+      inpost: false,
+      dhl: false,
+      orlen: false,
+      dpd: false,
+      gls: false,
+      poczta: false,
+    };
+    for (let i = 0; i < selectedCarriers.length; i++) {
+      carrierAllowed[selectedCarriers[i]] = true;
+    }
+
+    const includeCollectOnly = featureFilters.includeCollectOnly;
+    const onlyAutomaty = featureFilters.onlyAutomaty;
+    const onlyPunkty = featureFilters.onlyPunkty;
+    const onlyPlacowki = featureFilters.onlyPlacowki;
+    const anyKindSelected = onlyAutomaty || onlyPunkty || onlyPlacowki;
+    const only247 = featureFilters.only247;
+    const onlyCard = featureFilters.onlyCard;
+    const onlyLabelFree = featureFilters.onlyLabelFree;
+    const onlyFavorites = featureFilters.onlyFavorites;
+
+    const result: ParcelPoint[] = [];
+    for (let i = 0; i < allPoints.length; i++) {
+      const point = allPoints[i];
+      if (!carrierAllowed[point.carrier]) continue;
+      if (!includeCollectOnly && !point.canSend) continue;
 
       if (anyKindSelected) {
         const matchesKind =
-          (featureFilters.onlyAutomaty && point.kind === 'automat') ||
-          (featureFilters.onlyPunkty && point.kind === 'punkt_partnerski') ||
-          (featureFilters.onlyPlacowki && point.kind === 'placowka_pocztowa');
-        if (!matchesKind) return false;
+          (onlyAutomaty && point.kind === 'automat') ||
+          (onlyPunkty && point.kind === 'punkt_partnerski') ||
+          (onlyPlacowki && point.kind === 'placowka_pocztowa');
+        if (!matchesKind) continue;
       }
 
-      if (featureFilters.only247 && !point.is247) return false;
-      if (featureFilters.onlyCard && !point.cardPayment) return false;
-      if (featureFilters.onlyLabelFree && !point.labelFree) return false;
-      if (featureFilters.onlyFavorites && !favoriteIdSet.has(point.id)) return false;
-      return true;
-    });
-  }, [allPoints, selectedCarriers, featureFilters, favoriteIdSet]);
+      if (only247 && !point.is247) continue;
+      if (onlyCard && !point.cardPayment) continue;
+      if (onlyLabelFree && !point.labelFree) continue;
+      if (onlyFavorites && !favoriteIdSet.has(point.id)) continue;
+      result.push(point);
+    }
+    return result;
+  }, [
+    allPoints,
+    defaultSendablePoints,
+    selectedCarriers,
+    activeFeatureFilterCount,
+    featureFilters,
+    favoriteIdSet,
+  ]);
 
-  const groupedIndex = useMemo(
-    () => buildSpatialPointGroups(filteredPoints),
-    [filteredPoints]
-  );
+  // Odkładamy ciężką przebudowę warstw mapy na niski priorytet Reacta,
+  // aby przyciski filtrów i animacje reagowały natychmiast (0 ms zacięcia).
+  const deferredFilteredPoints = useDeferredValue(filteredPoints);
+
+  const groupedIndex = useMemo(() => {
+    if (deferredFilteredPoints === defaultSendablePoints) {
+      return defaultGroupedIndex;
+    }
+    return buildSpatialPointGroups(deferredFilteredPoints);
+  }, [deferredFilteredPoints, defaultSendablePoints, defaultGroupedIndex]);
 
   const selectedPointDistanceKm = useMemo(() => {
     if (!selectedPoint || !userLocation) return undefined;
@@ -374,20 +423,32 @@ export const App: React.FC = () => {
       candidates = filteredPoints.slice(0, 50);
     }
 
-    const list: { point: ParcelPoint; distanceKm?: number }[] = candidates.map((point) => ({
+    const cosLat = Math.cos((center.lat * Math.PI) / 180);
+
+    if (sortBy === 'distance') {
+      const withApprox = candidates.map((point) => {
+        const dLat = point.lat - center.lat;
+        const dLng = (point.lng - center.lng) * cosLat;
+        return { point, distSq: dLat * dLat + dLng * dLng };
+      });
+      withApprox.sort((a, b) => a.distSq - b.distSq);
+      return withApprox.slice(0, 120).map(({ point }) => ({
+        point,
+        distanceKm: calculateDistanceKm(center.lat, center.lng, point.lat, point.lng),
+      }));
+    }
+
+    const sortedCandidates = [...candidates];
+    if (sortBy === 'name') {
+      sortedCandidates.sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+    } else if (sortBy === 'carrier') {
+      sortedCandidates.sort((a, b) => a.carrier.localeCompare(b.carrier));
+    }
+
+    return sortedCandidates.slice(0, 120).map((point) => ({
       point,
       distanceKm: calculateDistanceKm(center.lat, center.lng, point.lat, point.lng),
     }));
-
-    if (sortBy === 'distance') {
-      list.sort((a, b) => (a.distanceKm ?? 99999) - (b.distanceKm ?? 99999));
-    } else if (sortBy === 'name') {
-      list.sort((a, b) => a.point.name.localeCompare(b.point.name, 'pl'));
-    } else if (sortBy === 'carrier') {
-      list.sort((a, b) => a.point.carrier.localeCompare(b.point.carrier));
-    }
-
-    return list;
   }, [filteredPoints, userLocation, selectedPoint, sortBy]);
 
   // Lista ulubionych punktów do osobnej zakładki mobilnej
