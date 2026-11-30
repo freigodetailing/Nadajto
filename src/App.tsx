@@ -615,15 +615,15 @@ export const App: React.FC = () => {
       >
         {/* Górna belka panelu z logo, wyborem miasta i przyciskami narzędzi */}
         <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 bg-white dark:bg-slate-900 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <img
               src={`${import.meta.env.BASE_URL}icon.svg`}
               alt=""
               aria-hidden="true"
-              className="w-9 h-9 rounded-xl shrink-0 select-none"
+              className="w-9 h-9 shrink-0 select-none dark:bg-white/95 dark:rounded-xl dark:p-0.5 transition-colors"
             />
-            <span className="font-bold text-base tracking-tight text-slate-900 dark:text-slate-100 truncate">
-              Nadaj<span className="text-blue-600 dark:text-blue-400">.to</span>
+            <span className="font-extrabold text-[19px] tracking-tight text-[#041E54] dark:text-[#E8EAED] truncate">
+              Nadaj<span className="text-[#0A7AFF] dark:text-[#3B9BFF]">.to</span>
             </span>
           </div>
 

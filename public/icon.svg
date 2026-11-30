@@ -1,39 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
-  <defs>
-    <linearGradient id="bg-grad" x1="4" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#3B82F6"/>
-      <stop offset="55%" stop-color="#2563EB"/>
-      <stop offset="100%" stop-color="#1D4ED8"/>
-    </linearGradient>
-    <linearGradient id="top-sheen" x1="24" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Tło ikony aplikacji -->
-  <rect width="48" height="48" rx="12" fill="url(#bg-grad)"/>
-  <rect x="0.75" y="0.75" width="46.5" height="46.5" rx="11.25" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5"/>
-  <rect width="48" height="48" rx="12" fill="url(#top-sheen)"/>
-
-  <!-- Izometryczna paczka 3D (duża, czytelna od 16px do 512px) -->
-  <!-- Górna ścianka -->
-  <path d="M24 10.5 L37 17.5 L24 24.5 L11 17.5 Z" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Zewnętrzny kształt pinu (gładka kropla) -->
+  <path
+    d="M32 4C18.745 4 8 14.745 8 28c0 12.6 15.6 26.8 22.15 32.15a2.9 2.9 0 0 0 3.7 0C40.4 54.8 56 40.6 56 28 56 14.745 45.255 4 32 4Z"
+    fill="#041E54"
+  />
+  <!-- Wewnętrzna biała tarcza w kształcie pinu -->
+  <path
+    d="M32 10.2c-9.83 0-17.8 7.97-17.8 17.8 0 8.5 9.9 18.2 16.45 23.4a2.15 2.15 0 0 0 2.7 0C39.9 46.2 49.8 36.5 49.8 28c0-9.83-7.97-17.8-17.8-17.8Z"
+    fill="#FFFFFF"
+  />
+  <!-- Izometryczna paczka 3D (górna ścianka rozdzielona taśmą + lewa + prawa ścianka) -->
+  <!-- Górna lewa połowa -->
+  <path d="M31.2 16.4 20.6 22.15l5.4 2.95 10.45-5.75-4.35-2.38a1.9 1.9 0 0 0-1.8 0Z" fill="#041E54"/>
+  <!-- Górna prawa połowa (po przerwie na taśmę) -->
+  <path d="M38.55 20.5 28.1 26.25l3.9 2.13 11.4-6.23-4.85-2.65Z" fill="#041E54"/>
   <!-- Lewa ścianka -->
-  <path d="M11 17.5 L24 24.5 L24 38.5 L11 31.5 Z" fill="#E0EDFF"/>
+  <path d="M19.8 23.9v11.15c0 .72.4 1.38 1.03 1.72l10.27 5.6V30.1l-11.3-6.2Z" fill="#041E54"/>
   <!-- Prawa ścianka -->
-  <path d="M37 17.5 L24 24.5 L24 38.5 L37 31.5 Z" fill="#BFD7FE"/>
-
-  <!-- Taśma pakowa / zakładka nadania na górze paczki -->
-  <path d="M17.5 14 L30.5 21 L27.3 22.7 L14.3 15.7 Z" fill="#93C5FD" fill-opacity="0.7"/>
-  <!-- Zgięcie przednie taśmy -->
-  <path d="M27.3 22.7 L30.5 21 L30.5 25.5 L27.3 27.2 Z" fill="#60A5FA" fill-opacity="0.85"/>
-
-  <!-- Wyraźne krawędzie rozdzielające płaszczyzny -->
-  <path d="M11 17.5 L24 24.5 L37 17.5 M24 24.5 L24 38.5" stroke="#1D4ED8" stroke-opacity="0.22" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-
-  <!-- Znacznik punktu lokalizacji (prawy dolny róg paczki) -->
-  <circle cx="35.5" cy="34.5" r="6.2" fill="#1D4ED8"/>
-  <circle cx="35.5" cy="34.5" r="5" fill="#FFFFFF"/>
-  <circle cx="35.5" cy="34.5" r="2.4" fill="#2563EB"/>
+  <path d="M44.2 23.9 32.9 30.1v12.27l10.27-5.6c.63-.34 1.03-1 1.03-1.72V23.9Z" fill="#041E54"/>
 </svg>
