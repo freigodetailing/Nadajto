@@ -198,7 +198,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           onFocus={() => setIsOpen(true)}
           placeholder="Wpisz adres lub kod punktu"
           aria-label="Wpisz adres, kod pocztowy lub nazwę punktu w Polsce"
-          className="flex-1 min-w-0 h-full px-2.5 bg-transparent text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
+          className="flex-1 min-w-0 h-full px-2.5 bg-transparent text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:outline-none"
         />
 
         <div className="flex items-center gap-1 pr-1.5 shrink-0">
