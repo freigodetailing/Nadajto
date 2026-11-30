@@ -321,6 +321,31 @@ function tuneDarkMapPalette(map: maplibregl.Map) {
   setPaint('highway_major_subtle', 'line-color', '#3c4047');
   setPaint('highway_major_casing', 'line-color', 'rgba(72, 76, 84, 0.85)');
   setPaint('highway_major_inner', 'line-color', '#40444c');
+
+  // Wyraźne, jasne etykiety ulic, dróg, dzielnic i miast w ciemnym trybie
+  setPaint('highway_name_other', 'text-color', '#d6dae0');
+  setPaint('highway_name_other', 'text-halo-color', 'rgba(24, 25, 28, 0.92)');
+  setPaint('highway_name_other', 'text-halo-width', 1.6);
+
+  setPaint('highway_name_motorway', 'text-color', '#e8eaed');
+  setPaint('highway_name_motorway', 'text-halo-color', 'rgba(24, 25, 28, 0.92)');
+  setPaint('highway_name_motorway', 'text-halo-width', 1.6);
+
+  setPaint('water_name', 'text-color', '#8ab4e8');
+  setPaint('water_name', 'text-halo-color', 'rgba(24, 25, 28, 0.88)');
+
+  for (const id of ['place_other', 'place_suburb', 'place_village']) {
+    setPaint(id, 'text-color', '#c6cbd2');
+    setPaint(id, 'text-halo-color', 'rgba(24, 25, 28, 0.9)');
+  }
+  for (const id of ['place_town', 'place_city', 'place_city_large']) {
+    setPaint(id, 'text-color', '#e8eaed');
+    setPaint(id, 'text-halo-color', 'rgba(24, 25, 28, 0.92)');
+  }
+  for (const id of ['place_state', 'place_country_other', 'place_country_minor', 'place_country_major']) {
+    setPaint(id, 'text-color', '#b2b8c0');
+    setPaint(id, 'text-halo-color', 'rgba(24, 25, 28, 0.9)');
+  }
 }
 
 function createGeoJSONCircle(center: [number, number], radiusInMeters: number, points = 48): GeoJSON.Feature<GeoJSON.Polygon> {
