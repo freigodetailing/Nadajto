@@ -18,6 +18,74 @@ interface GLSItemRaw {
   hasWheelchairAccess?: boolean;
 }
 
+const DAY_SHORT: Record<number, string> = {
+  1: 'Pn',
+  2: 'Wt',
+  3: 'Śr',
+  4: 'Cz',
+  5: 'Pt',
+  6: 'Sb',
+  7: 'Nd',
+};
+
+function formatGlsOpeningHours(
+  hours: (number | string)[][] | undefined,
+  is247Fallback: boolean
+): { text: string; isFull247: boolean } {
+  if (!Array.isArray(hours) || hours.length === 0) {
+    return {
+      text: is247Fallback ? 'Całodobowo (24/7)' : 'Pn–Pt 09:00–18:00',
+      isFull247: is247Fallback,
+    };
+  }
+
+  const parsed: { day: number; range: string }[] = [];
+  let all24h = hours.length >= 7;
+
+  for (const entry of hours) {
+    const day = Number(entry[0]);
+    const open = String(entry[1] || '').trim();
+    const close = String(entry[2] || '').trim();
+    if (!day || !open || !close) continue;
+    const isDay247 = open === '00:00' && (close === '23:59' || close === '24:00');
+    if (!isDay247) all24h = false;
+    parsed.push({ day, range: `${open}–${close}` });
+  }
+
+  if (parsed.length === 0) {
+    return {
+      text: is247Fallback ? 'Całodobowo (24/7)' : 'Pn–Pt 09:00–18:00',
+      isFull247: is247Fallback,
+    };
+  }
+
+  if (all24h || is247Fallback) {
+    return { text: 'Całodobowo (24/7)', isFull247: true };
+  }
+
+  parsed.sort((a, b) => a.day - b.day);
+  const groups: { startDay: number; endDay: number; range: string }[] = [];
+  for (const item of parsed) {
+    const prev = groups[groups.length - 1];
+    if (prev && prev.range === item.range && prev.endDay === item.day - 1) {
+      prev.endDay = item.day;
+    } else {
+      groups.push({ startDay: item.day, endDay: item.day, range: item.range });
+    }
+  }
+
+  const formatted = groups
+    .map((g) => {
+      const startLabel = DAY_SHORT[g.startDay] || String(g.startDay);
+      const endLabel = DAY_SHORT[g.endDay] || String(g.endDay);
+      const daySpan = g.startDay === g.endDay ? startLabel : `${startLabel}–${endLabel}`;
+      return `${daySpan} ${g.range}`;
+    })
+    .join(', ');
+
+  return { text: formatted, isFull247: false };
+}
+
 export async function fetchGLSPoints(): Promise<ParcelPoint[]> {
   const points: ParcelPoint[] = [];
   const now = new Date().toISOString();
@@ -63,7 +131,12 @@ export async function fetchGLSPoints(): Promise<ParcelPoint[]> {
         nameStr.includes('orlen paczka')
       );
 
-      const is247 = Boolean(features.includes('open247') || isAutomat);
+      const { text: openingHours, isFull247 } = formatGlsOpeningHours(
+        item.hours,
+        Boolean(features.includes('open247') || isAutomat)
+      );
+      const canSend = features.includes('pickup');
+      const canCollect = features.includes('delivery') || features.length === 0;
 
       points.push({
         id: `gls:${code}`,
@@ -78,12 +151,12 @@ export async function fetchGLSPoints(): Promise<ParcelPoint[]> {
         lat,
         lng,
         locationHint: undefined,
-        openingHours: is247 ? 'Całodobowo (24/7)' : 'Pn–Pt 09:00–18:00',
-        is247,
-        canSend: true,
-        canCollect: true,
+        openingHours,
+        is247: isFull247,
+        canSend,
+        canCollect,
         labelFree: false,
-        cardPayment: Boolean(features.includes('acceptsCard')),
+        cardPayment: Boolean(features.includes('acceptsCard') || !isAutomat),
         source: 'official_api',
         updatedAt: now,
       });

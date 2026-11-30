@@ -9,6 +9,21 @@ interface PocztaSimplePoint {
   t: string; // typ placówki (POCZTA, AUTOMAT_POCZTEX, ZABKA, etc.)
 }
 
+const PARTNER_TYPE_LABELS: Record<string, string> = {
+  ZABKA: 'Żabka',
+  DUZY_BEN: 'Duży Ben',
+  DELIKATESY_CENTRUM: 'Delikatesy Centrum',
+  LEWIATAN: 'Lewiatan',
+  GROSZEK: 'Groszek',
+  ARHELAN: 'Arhelan',
+  ABC: 'ABC',
+  EURO: 'Euro',
+  RUCH: 'Ruch',
+  KAUFLAND: 'Kaufland',
+  BIEDRONKA: 'Biedronka',
+  CARREFOUR: 'Carrefour',
+};
+
 export async function fetchPocztaPoints(feedUrl?: string): Promise<ParcelPoint[]> {
   const points: ParcelPoint[] = [];
   const now = new Date().toISOString();
@@ -63,23 +78,16 @@ export async function fetchPocztaPoints(feedUrl?: string): Promise<ParcelPoint[]
     }
   }
 
-  // 2. Oficjalne ogólnopolskie API Pocztex / Poczta Polska (Zero-Config, cała Polska)
+  // 2. Oficjalne ogólnopolskie API Pocztex / Poczta Polska (oldTypes: null zwraca wszystkie aktualne typy)
   try {
     const url = 'https://mapa.ecommerce.poczta-polska.pl/widget/pickuppoints/json/getAllSimpleType';
-    const availableTypes = [
-      "POCZTA","ORLEN","AUTOMAT_POCZTOWY","AUTOMAT_POCZTEX","RUCH","ZABKA",
-      "FRESHMARKET","AUTOMAT_BIEDRONKA","AUTOMAT_CARREFOUR","AUTOMAT_PLACOWKA",
-      "AUTOMAT_SPOLEM","SKRZYNKA_POCZTOWA","AUTOMAT_LEWIATAN","LEWIATAN","ABC",
-      "DELIKATESY_CENTRUM","BIEDRONKA","KAUFLAND","GROSZEK","ARHELAN",
-      "AUTOMAT_POINTPACK","DUZY_BEN","EURO"
-    ];
 
     const payload = {
-      type: ["PUNKTY", "AUTOMATY"],
-      oldTypes: availableTypes,
+      type: ['PUNKTY', 'AUTOMATY'],
+      oldTypes: null,
       payOnPickup: false,
       payOnPickupMax: null,
-      pointFunction: null
+      pointFunction: null,
     };
 
     const res = await fetch(url, {
@@ -114,8 +122,13 @@ export async function fetchPocztaPoints(feedUrl?: string): Promise<ParcelPoint[]
         } else if (isPlacowka) {
           readableName = `Placówka Pocztowa PNI ${pni}`;
         } else {
-          readableName = `Punkt Pocztex (${item.t}) ${pni}`;
+          const prettyType = PARTNER_TYPE_LABELS[typeStr] || item.t;
+          readableName = `Punkt Pocztex (${prettyType}) ${pni}`;
         }
+
+        const fn = String(item.pointFunction || '').toUpperCase();
+        const canSend = fn ? fn.includes('NAD') : true;
+        const canCollect = fn ? fn.includes('ODD') : true;
 
         points.push({
           id: `poczta:${pni}`,
@@ -131,8 +144,8 @@ export async function fetchPocztaPoints(feedUrl?: string): Promise<ParcelPoint[]
           lng,
           openingHours: isAutomat ? 'Całodobowo (24/7)' : 'Pn–Pt 08:00–18:00',
           is247: isAutomat,
-          canSend: true,
-          canCollect: true,
+          canSend,
+          canCollect,
           labelFree: isAutomat,
           cardPayment: true,
           source: 'official_api',
