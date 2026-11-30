@@ -291,6 +291,38 @@ function resolveSvgForPinId(id: string): string | null {
   return null;
 }
 
+function tuneDarkMapPalette(map: maplibregl.Map) {
+  const setPaint = (
+    layerId: string,
+    prop: Parameters<maplibregl.Map['setPaintProperty']>[1],
+    val: string | number
+  ) => {
+    if (map.getLayer(layerId)) {
+      try {
+        map.setPaintProperty(layerId, prop, val);
+      } catch {
+        // Ignoruj nieobsługiwane właściwości
+      }
+    }
+  };
+
+  setPaint('background', 'background-color', '#24262a');
+  setPaint('landuse_residential', 'fill-color', '#292b30');
+  setPaint('landuse_residential', 'fill-opacity', 0.55);
+  setPaint('landuse_park', 'fill-color', '#252e29');
+  setPaint('landcover_wood', 'fill-color', '#242d28');
+  setPaint('water', 'fill-color', '#1c2430');
+  setPaint('waterway', 'line-color', '#202a38');
+  setPaint('building', 'fill-color', '#2e3036');
+  setPaint('building', 'fill-outline-color', '#3a3d44');
+  setPaint('aeroway-area', 'fill-color', '#282a2f');
+  setPaint('highway_path', 'line-color', '#2f3238');
+  setPaint('highway_minor', 'line-color', '#363940');
+  setPaint('highway_major_subtle', 'line-color', '#3c4047');
+  setPaint('highway_major_casing', 'line-color', 'rgba(72, 76, 84, 0.85)');
+  setPaint('highway_major_inner', 'line-color', '#40444c');
+}
+
 function createGeoJSONCircle(center: [number, number], radiusInMeters: number, points = 48): GeoJSON.Feature<GeoJSON.Polygon> {
   const [lng, lat] = center;
   const coords: [number, number][] = [];
@@ -414,6 +446,9 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
 
     map.on('load', async () => {
       localizeControls();
+      if (isDarkRef.current) {
+        tuneDarkMapPalette(map);
+      }
 
       // Dynamiczne rozwiązywanie ikon pinezek wieloprzewoźnikowych w MapLibre GL JS v6
       map.setMissingStyleImageResolver(async (id: string) => {
@@ -499,6 +534,9 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
       : `${baseUrl}style/positron-pl.json`;
 
     map.once('style.load', async () => {
+      if (effectiveDarkMap) {
+        tuneDarkMapPalette(map);
+      }
       const carriers: CarrierId[] = ['inpost', 'dhl', 'orlen', 'dpd', 'gls', 'poczta'];
       await Promise.all(
         carriers.flatMap((c) => [
