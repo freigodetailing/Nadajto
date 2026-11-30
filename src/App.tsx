@@ -108,6 +108,7 @@ export const App: React.FC = () => {
   const [bottomSheetState, setBottomSheetState] = useState<SheetState>('collapsed');
   const [mobileTab, setMobileTab] = useState<MobileTab>('map');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [gpsPromptError, setGpsPromptError] = useState<string | null>(null);
   const [copiedNearest, setCopiedNearest] = useState(false);
 
   const cityDropdownRef = useRef<HTMLDivElement>(null);
@@ -203,7 +204,8 @@ export const App: React.FC = () => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (mobileFiltersOpen) setMobileFiltersOpen(false);
+        if (gpsPromptError) setGpsPromptError(null);
+        else if (mobileFiltersOpen) setMobileFiltersOpen(false);
         else if (mobileCityModalOpen) setMobileCityModalOpen(false);
         else if (infoModalOpen) setInfoModalOpen(false);
         else if (cityDropdownOpen) setCityDropdownOpen(false);
@@ -216,6 +218,7 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
     selectedPoint,
+    gpsPromptError,
     infoModalOpen,
     cityDropdownOpen,
     desktopSortOpen,
@@ -227,6 +230,7 @@ export const App: React.FC = () => {
   // Obsługa przycisku GPS: Moja lokalizacja
   const handleLocateUser = useCallback(async () => {
     setIsLocating(true);
+    setGpsPromptError(null);
     try {
       const loc = await getSafeGeolocation({ forceFresh: true });
       setUserLocation(loc);
@@ -239,8 +243,8 @@ export const App: React.FC = () => {
         setMobileTab('map');
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Nie udało się pobrać lokalizacji GPS';
-      setToastMessage(msg);
+      const msg = err instanceof Error ? err.message : 'Nie udało się pobrać lokalizacji GPS.';
+      setGpsPromptError(msg);
     } finally {
       setIsLocating(false);
     }
@@ -1382,6 +1386,58 @@ export const App: React.FC = () => {
                   </button>
                 );
               })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 7. Komunikat na środku ekranu przy problemie z odczytem GPS */}
+      {gpsPromptError && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="gps-prompt-title"
+          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setGpsPromptError(null)}
+        >
+          <div
+            className="point-reveal w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200/90 p-5 text-center space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200/80 text-blue-600 flex items-center justify-center">
+              <Crosshair className="w-6 h-6" aria-hidden="true" />
+            </div>
+
+            <div className="space-y-1.5">
+              <h2 id="gps-prompt-title" className="text-base font-bold text-slate-900">
+                Włącz GPS w urządzeniu
+              </h2>
+              <p className="text-[13px] text-slate-600 leading-relaxed">
+                {gpsPromptError}
+              </p>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Włącz lokalizację (GPS) i zezwól przeglądarce na dostęp, aby szybko znaleźć najbliższy punkt nadania.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setGpsPromptError(null)}
+                className="flex-1 touch-target h-11 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[13px] font-semibold text-slate-700 transition-colors cursor-pointer"
+              >
+                Zamknij
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setGpsPromptError(null);
+                  handleLocateUser();
+                }}
+                className="flex-1 press-control touch-target h-11 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-semibold shadow-sm transition-colors cursor-pointer"
+              >
+                Spróbuj ponownie
+              </button>
             </div>
           </div>
         </div>
