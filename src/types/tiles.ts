@@ -19,6 +19,7 @@ export const TILE_COLS: (keyof ParcelPoint)[] = [
   'labelFree',
   'cardPayment',
   'source',
+  'imageUrl',
 ];
 
 export interface CompactTileData {
@@ -73,6 +74,7 @@ export function unpackTileData(tile: CompactTileData): ParcelPoint[] {
         labelFree: row[15] as boolean,
         cardPayment: row[16] as boolean,
         source: row[17] as ParcelPoint['source'],
+        imageUrl: row[18] as string | undefined,
       } as ParcelPoint;
     }
     return result;

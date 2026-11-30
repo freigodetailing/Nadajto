@@ -8,6 +8,7 @@ import { fetchDHLPoints } from './carriers/dhl';
 import { fetchDPDPoints } from './carriers/dpd';
 import { fetchPocztaPoints } from './carriers/poczta';
 import { fetchOrlenPoints } from './carriers/orlen';
+import { enrichPointsWithOsmPhotos } from './enrichPhotos';
 import { packSpatialTiles } from './pack';
 
 // Wyłącz weryfikację certyfikatu TLS dla rządowego certyfikatu Poczty Polskiej
@@ -94,6 +95,9 @@ async function runETL() {
 
   const finalPoints = Array.from(allPointsMap.values());
   console.log(`📊 Łączna ogólnopolska liczba punktów do spakowania: ${finalPoints.length}`);
+
+  // Wzbogać punkty pozostałych przewoźników (DHL, DPD, ORLEN, Pocztex, GLS) o prawdziwe zdjęcia z OpenStreetMap/Wikimedia
+  await enrichPointsWithOsmPhotos(finalPoints);
 
   // Generuj siatkę kafelków JSON oraz meta.json
   const manifest = packSpatialTiles(finalPoints, outputDir);
