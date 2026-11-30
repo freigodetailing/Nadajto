@@ -767,16 +767,16 @@ export const App: React.FC = () => {
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
                 aria-label="Otwórz filtry punktów"
-                className={`relative flex items-center gap-1.5 h-10 px-3 rounded-2xl text-xs font-bold shrink-0 cursor-pointer border shadow-sm transition-colors ${
+                className={`relative flex items-center gap-1.5 h-10 px-3 rounded-2xl text-xs font-bold shrink-0 cursor-pointer border shadow-xs transition-colors ${
                   activeFeatureFilterCount > 0
-                    ? 'bg-blue-600 text-white border-blue-600'
-                    : 'bg-white/95 backdrop-blur-md text-zinc-800 border-slate-200/90 hover:bg-white'
+                    ? 'bg-blue-50/95 text-blue-700 border-blue-200/90'
+                    : 'bg-white/95 backdrop-blur-md text-slate-700 border-slate-200/80 hover:bg-white'
                 }`}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Filtry</span>
                 {activeFeatureFilterCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-white text-blue-700 leading-tight">
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-blue-600 text-white leading-tight">
                     {activeFeatureFilterCount}
                   </span>
                 )}
@@ -787,11 +787,11 @@ export const App: React.FC = () => {
                 type="button"
                 onClick={() => setMobileCityModalOpen(true)}
                 aria-label={`Wybrana miejscowość: ${currentCityName}`}
-                className="flex items-center gap-1 h-10 px-3 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-sm text-xs font-bold text-zinc-800 shrink-0 cursor-pointer hover:bg-white"
+                className="flex items-center gap-1 h-10 px-3 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/80 shadow-xs text-xs font-bold text-slate-700 shrink-0 cursor-pointer hover:bg-white"
               >
                 <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
                 <span className="max-w-[90px] truncate">{currentCityName}</span>
-                <ChevronDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" aria-hidden="true" />
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
               </button>
 
               {/* Chipy przewoźników */}
@@ -802,15 +802,15 @@ export const App: React.FC = () => {
                 compact
               />
 
-              {/* Szybkie przełączniki funkcji (Google Maps style) */}
+              {/* Szybkie przełączniki funkcji (łagodne pastelowe stany aktywne) */}
               <button
                 type="button"
                 onClick={() => setFeatureFilters((prev) => ({ ...prev, only247: !prev.only247 }))}
                 aria-pressed={featureFilters.only247}
-                className={`flex items-center gap-1.5 h-10 px-3 rounded-2xl text-xs font-bold shrink-0 cursor-pointer border shadow-sm transition-colors ${
+                className={`flex items-center gap-1.5 h-10 px-3 rounded-2xl text-xs font-bold shrink-0 cursor-pointer border shadow-xs transition-colors ${
                   featureFilters.only247
-                    ? 'bg-blue-600 text-white border-blue-600'
-                    : 'bg-white/95 backdrop-blur-md text-zinc-800 border-slate-200/90'
+                    ? 'bg-blue-50/95 text-blue-700 border-blue-200/90'
+                    : 'bg-white/95 backdrop-blur-md text-slate-700 border-slate-200/80'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -823,10 +823,10 @@ export const App: React.FC = () => {
                   setFeatureFilters((prev) => ({ ...prev, onlyAutomaty: !prev.onlyAutomaty }))
                 }
                 aria-pressed={featureFilters.onlyAutomaty}
-                className={`flex items-center gap-1.5 h-10 px-3 rounded-2xl text-xs font-bold shrink-0 cursor-pointer border shadow-sm transition-colors ${
+                className={`flex items-center gap-1.5 h-10 px-3 rounded-2xl text-xs font-bold shrink-0 cursor-pointer border shadow-xs transition-colors ${
                   featureFilters.onlyAutomaty
-                    ? 'bg-blue-600 text-white border-blue-600'
-                    : 'bg-white/95 backdrop-blur-md text-zinc-800 border-slate-200/90'
+                    ? 'bg-blue-50/95 text-blue-700 border-blue-200/90'
+                    : 'bg-white/95 backdrop-blur-md text-slate-700 border-slate-200/80'
                 }`}
               >
                 <Package className="w-3.5 h-3.5" aria-hidden="true" />
@@ -839,10 +839,10 @@ export const App: React.FC = () => {
                   setFeatureFilters((prev) => ({ ...prev, onlyCanSend: !prev.onlyCanSend }))
                 }
                 aria-pressed={featureFilters.onlyCanSend}
-                className={`flex items-center gap-1.5 h-10 px-3 rounded-2xl text-xs font-bold shrink-0 cursor-pointer border shadow-sm transition-colors ${
+                className={`flex items-center gap-1.5 h-10 px-3 rounded-2xl text-xs font-bold shrink-0 cursor-pointer border shadow-xs transition-colors ${
                   featureFilters.onlyCanSend
-                    ? 'bg-blue-600 text-white border-blue-600'
-                    : 'bg-white/95 backdrop-blur-md text-zinc-800 border-slate-200/90'
+                    ? 'bg-blue-50/95 text-blue-700 border-blue-200/90'
+                    : 'bg-white/95 backdrop-blur-md text-slate-700 border-slate-200/80'
                 }`}
               >
                 <Send className="w-3.5 h-3.5" aria-hidden="true" />

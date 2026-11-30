@@ -84,17 +84,17 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
                   aria-pressed={active}
                   className={`touch-target flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
                     active
-                      ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                      : 'bg-slate-50/80 text-zinc-800 border-slate-200 hover:bg-slate-100'
+                      ? 'bg-blue-50/90 text-blue-800 border-blue-300 shadow-2xs'
+                      : 'bg-slate-50/75 text-slate-700 border-slate-200/75 hover:bg-slate-100/80'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon className={`w-4 h-4 ${active ? 'text-white' : 'text-blue-600'}`} />
+                    <Icon className={`w-4 h-4 ${active ? 'text-blue-600' : 'text-slate-500'}`} />
                     <span>{opt.label}</span>
                   </span>
                   <span
                     className={`w-5 h-5 rounded-full border flex items-center justify-center text-[10px] ${
-                      active ? 'bg-white text-blue-600 border-white font-black' : 'border-slate-300 bg-white'
+                      active ? 'bg-blue-600 text-white border-blue-600 font-bold' : 'border-slate-300 bg-white'
                     }`}
                   >
                     {active ? '✓' : ''}
@@ -122,26 +122,28 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
                   className={`touch-target flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
                     active
                       ? opt.key === 'onlyFavorites'
-                        ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
-                        : 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                      : 'bg-slate-50/80 text-zinc-800 border-slate-200 hover:bg-slate-100'
+                        ? 'bg-rose-50 text-rose-800 border-rose-300 shadow-2xs'
+                        : 'bg-blue-50/90 text-blue-800 border-blue-300 shadow-2xs'
+                      : 'bg-slate-50/75 text-slate-700 border-slate-200/75 hover:bg-slate-100/80'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
                     <Icon
                       className={`w-4 h-4 ${
                         active
-                          ? 'text-white'
+                          ? opt.key === 'onlyFavorites'
+                            ? 'text-rose-600 fill-rose-500'
+                            : 'text-blue-600'
                           : opt.key === 'onlyFavorites'
                           ? 'text-rose-500'
-                          : 'text-zinc-600'
+                          : 'text-slate-500'
                       }`}
                     />
                     <span>{opt.label}</span>
                     {opt.badge !== undefined && opt.badge > 0 && (
                       <span
-                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
-                          active ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-700'
+                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                          active ? 'bg-rose-200/70 text-rose-800' : 'bg-rose-100 text-rose-700'
                         }`}
                       >
                         {opt.badge}
@@ -150,7 +152,11 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
                   </span>
                   <span
                     className={`w-5 h-5 rounded-full border flex items-center justify-center text-[10px] ${
-                      active ? 'bg-white text-blue-600 border-white font-black' : 'border-slate-300 bg-white'
+                      active
+                        ? opt.key === 'onlyFavorites'
+                          ? 'bg-rose-500 text-white border-rose-500 font-bold'
+                          : 'bg-blue-600 text-white border-blue-600 font-bold'
+                        : 'border-slate-300 bg-white'
                     }`}
                   >
                     {active ? '✓' : ''}
@@ -194,12 +200,12 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
               type="button"
               onClick={() => toggle(item.key)}
               aria-pressed={active}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11.5px] font-bold transition-all border cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11.5px] font-semibold transition-all border cursor-pointer ${
                 active
                   ? isFav
-                    ? 'bg-rose-50 text-rose-700 border-rose-300 shadow-2xs'
-                    : 'bg-blue-600 text-white border-blue-600 shadow-2xs'
-                  : 'bg-white text-zinc-700 border-slate-200/90 hover:bg-slate-50 hover:border-slate-300'
+                    ? 'bg-rose-50 text-rose-700 border-rose-200 shadow-2xs'
+                    : 'bg-blue-50/90 text-blue-700 border-blue-200/90 shadow-2xs'
+                  : 'bg-slate-50/80 text-slate-700 border-slate-200/75 hover:bg-slate-100/80 hover:border-slate-300/80'
               }`}
             >
               <Icon
@@ -207,10 +213,10 @@ export const FeatureFilterChips: React.FC<FeatureFilterChipsProps> = ({
                   active
                     ? isFav
                       ? 'fill-rose-500 text-rose-600'
-                      : 'text-white'
+                      : 'text-blue-600'
                     : isFav
                     ? 'text-rose-500'
-                    : 'text-zinc-500'
+                    : 'text-slate-500'
                 }`}
               />
               <span>{item.label}</span>

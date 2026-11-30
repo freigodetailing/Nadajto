@@ -58,10 +58,11 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
     setCopiedAddress(false);
   }, [initialPoint]);
 
-  // Pobranie oficjalnego zdjęcia paczkomatu (CDN InPost 1:1 po kodzie)
+  // Pobranie oficjalnego zdjęcia z oficjalnego CDN przewoźnika (InPost automaty + PaczkoPunkty),
+  // a dla pozostałych przewoźników bez API zdjęciowego wyświetlenie punktu czysto bez zaślepki
   const pointPhotoUrl = useMemo(() => {
     if (activePoint.imageUrl) return activePoint.imageUrl;
-    if (activePoint.carrier === 'inpost' && activePoint.kind === 'automat' && activePoint.code) {
+    if (activePoint.carrier === 'inpost' && activePoint.code) {
       return `https://static.easypack24.net/points/pl/images/${encodeURIComponent(activePoint.code.trim())}.jpg`;
     }
     return null;
@@ -184,8 +185,8 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
 
       {/* 2. Przełącznik wielu przewoźników w punkcie zbiorczym */}
       {hasMultipleCarriers && (
-        <div className="rounded-2xl bg-slate-50/90 border border-slate-200/70 p-2.5 space-y-2">
-          <div className="text-[11px] font-bold text-zinc-600 px-0.5">
+        <div className="rounded-2xl bg-slate-50/75 border border-slate-200/60 p-2.5 space-y-2">
+          <div className="text-[11px] font-semibold text-slate-600 px-0.5">
             Wspólny punkt ({allPointsAtLocation.length} sieci kurierskich)
           </div>
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x-row pb-0.5">
@@ -201,8 +202,8 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
                   }}
                   className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shrink-0 min-h-[38px] ${
                     isPActive
-                      ? 'bg-zinc-900 text-white border-zinc-900 shadow-xs'
-                      : 'bg-white text-zinc-700 border-slate-200/90 hover:bg-slate-100'
+                      ? 'bg-blue-50 text-blue-800 border-blue-300 shadow-2xs'
+                      : 'bg-white/90 text-slate-700 border-slate-200/75 hover:bg-white'
                   }`}
                 >
                   <CarrierBadge carrier={p.carrier} size="sm" />
@@ -326,7 +327,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
             onClick={() => setPhotoModalOpen(true)}
             className={`relative w-full ${
               isMobileModal ? 'h-28' : 'h-40'
-            } rounded-2xl overflow-hidden bg-zinc-100 border border-slate-200/70 flex items-center justify-center group cursor-pointer`}
+            } rounded-2xl overflow-hidden bg-slate-50 border border-slate-200/60 flex items-center justify-center group cursor-pointer`}
           >
             <img
               src={pointPhotoUrl}
@@ -340,8 +341,8 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
             />
 
             {!imageLoaded && (
-              <div className="absolute inset-0 bg-slate-100 flex items-center justify-center">
-                <Package className="w-7 h-7 text-slate-300 stroke-[1.5]" aria-hidden="true" />
+              <div className="absolute inset-0 bg-slate-50/90 flex items-center justify-center">
+                <Package className="w-6 h-6 text-slate-300/80 stroke-[1.5]" aria-hidden="true" />
               </div>
             )}
 
@@ -352,7 +353,7 @@ export const PointCard: React.FC<PointCardProps> = React.memo(({
                 setPhotoModalOpen(true);
               }}
               aria-label="Powiększ zdjęcie automatu"
-              className="touch-target absolute top-2 right-2 bg-black/55 hover:bg-black/75 backdrop-blur-sm text-white p-2 rounded-xl transition-opacity cursor-pointer flex items-center justify-center"
+              className="touch-target absolute top-2 right-2 bg-slate-900/45 hover:bg-slate-900/65 backdrop-blur-sm text-white p-2 rounded-xl transition-opacity cursor-pointer flex items-center justify-center"
             >
               <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
             </button>

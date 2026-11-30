@@ -20,13 +20,13 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = React.memo(({
       case 'inpost':
         return (
           <div
-            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#FFCB00] border border-[#E5B700] px-1.5 py-0.5 shadow-2xs overflow-hidden ${className}`}
+            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#FFD11A] border border-black/10 px-2 py-1 overflow-hidden ${className}`}
             title="InPost"
           >
             <img
               src={`${baseUrl}carriers/inpost.svg`}
               alt="InPost"
-              className="w-auto h-6 sm:h-7 max-w-[90%] max-h-[78%] object-contain pointer-events-none"
+              className="w-auto h-5.5 sm:h-6 max-w-[84%] max-h-[70%] object-contain pointer-events-none"
             />
           </div>
         );
@@ -34,13 +34,13 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = React.memo(({
       case 'dhl':
         return (
           <div
-            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#FFCC00] border border-[#E6B800] px-1.5 py-0.5 shadow-2xs overflow-hidden ${className}`}
+            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#FFD11A] border border-black/10 px-2 py-1 overflow-hidden ${className}`}
             title="DHL"
           >
             <img
               src={`${baseUrl}carriers/dhl-compact.svg`}
               alt="DHL"
-              className="w-auto h-5 sm:h-6 max-w-[90%] max-h-[68%] object-contain pointer-events-none"
+              className="w-auto h-5 sm:h-5.5 max-w-[86%] max-h-[62%] object-contain pointer-events-none"
             />
           </div>
         );
@@ -48,13 +48,13 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = React.memo(({
       case 'orlen':
         return (
           <div
-            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#EB001B] border border-[#C70017] px-1.5 py-0.5 shadow-2xs overflow-hidden ${className}`}
+            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#E3182D] border border-black/10 px-2 py-1 overflow-hidden ${className}`}
             title="ORLEN Paczka"
           >
             <img
               src={`${baseUrl}carriers/orlen-pill.svg`}
               alt="ORLEN Paczka"
-              className="w-auto h-6 sm:h-6.5 max-w-[86%] max-h-[74%] object-contain pointer-events-none"
+              className="w-auto h-5.5 sm:h-6 max-w-[82%] max-h-[68%] object-contain pointer-events-none"
             />
           </div>
         );
@@ -62,13 +62,13 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = React.memo(({
       case 'dpd':
         return (
           <div
-            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-white border border-zinc-200/90 px-1.5 py-0.5 shadow-2xs overflow-hidden ${className}`}
+            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-white border border-slate-200/85 px-2 py-1 overflow-hidden ${className}`}
             title="DPD"
           >
             <img
               src={`${baseUrl}carriers/dpd.svg`}
               alt="DPD"
-              className="w-auto h-6 sm:h-6.5 max-w-[88%] max-h-[74%] object-contain pointer-events-none"
+              className="w-auto h-5.5 sm:h-6 max-w-[84%] max-h-[70%] object-contain pointer-events-none"
             />
           </div>
         );
@@ -76,13 +76,13 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = React.memo(({
       case 'gls':
         return (
           <div
-            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#002B7F] border border-[#001F5C] px-1.5 py-0.5 shadow-2xs overflow-hidden ${className}`}
+            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#0F3A8D] border border-black/10 px-2 py-1 overflow-hidden ${className}`}
             title="GLS"
           >
             <img
               src={`${baseUrl}carriers/gls-white.svg`}
               alt="GLS"
-              className="w-auto h-6 sm:h-6.5 max-w-[88%] max-h-[72%] object-contain pointer-events-none"
+              className="w-auto h-5.5 sm:h-6 max-w-[84%] max-h-[66%] object-contain pointer-events-none"
             />
           </div>
         );
@@ -90,16 +90,16 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = React.memo(({
       case 'poczta':
         return (
           <div
-            className={`relative flex items-center justify-center gap-1 select-none shrink-0 w-full h-full rounded-xl bg-[#D0021B] border border-[#A80015] px-1.5 py-0.5 shadow-2xs overflow-hidden ${className}`}
+            className={`relative flex items-center justify-center gap-1.5 select-none shrink-0 w-full h-full rounded-xl bg-[#D6192C] border border-black/10 px-2 py-1 overflow-hidden ${className}`}
             title="Poczta Polska"
           >
             <img
               src={`${baseUrl}carriers/poczta-horn.svg`}
               alt=""
               aria-hidden="true"
-              className="w-auto h-4 sm:h-4 max-h-[58%] object-contain pointer-events-none shrink-0"
+              className="w-auto h-3.5 sm:h-4 max-h-[54%] object-contain pointer-events-none shrink-0"
             />
-            <span className="text-[11px] sm:text-xs font-extrabold tracking-tight text-white leading-none">
+            <span className="text-[11px] sm:text-xs font-extrabold tracking-tight text-white/95 leading-none">
               Poczta
             </span>
           </div>
@@ -107,21 +107,21 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = React.memo(({
     }
   }
 
-  // 2. Tryb ikony kwadratowej / zaokrąglonej (Square) — dla kart punktów i listy
+  // 2. Tryb ikony kwadratowej / zaokrąglonej (Square) — łagodne obramowania bez ostrych kontrastów
   const sizeClasses: Record<'sm' | 'md' | 'lg' | 'xl', string> = {
     sm: 'w-6 h-6 rounded-lg p-0.5',
     md: 'w-8 h-8 rounded-xl p-0.5',
-    lg: 'w-11 h-11 rounded-xl p-0.5',
+    lg: 'w-11 h-11 rounded-xl p-1',
     xl: 'w-12 h-12 rounded-2xl p-1',
   };
 
   const bgClasses: Record<CarrierId, string> = {
-    inpost: 'bg-[#FFCB00] border border-[#E5B700] shadow-2xs',
-    dhl: 'bg-[#FFCC00] border border-[#E6B800] shadow-2xs',
-    orlen: 'bg-[#EB001B] border border-[#C70017] shadow-2xs',
-    dpd: 'bg-white border border-zinc-200/90 shadow-2xs',
-    gls: 'bg-[#002B7F] border border-[#001F5C] shadow-2xs',
-    poczta: 'bg-[#D0021B] border border-[#A80015] shadow-2xs',
+    inpost: 'bg-[#FFD11A] border border-black/8',
+    dhl: 'bg-[#FFD11A] border border-black/8',
+    orlen: 'bg-[#E3182D] border border-black/8',
+    dpd: 'bg-white border border-slate-200/85',
+    gls: 'bg-[#0F3A8D] border border-black/8',
+    poczta: 'bg-[#D6192C] border border-black/8',
   };
 
   const logoSrc: Record<CarrierId, string> = {
@@ -134,12 +134,12 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = React.memo(({
   };
 
   const innerImgClass: Record<CarrierId, string> = {
-    inpost: 'w-[92%] h-auto max-h-[80%]',
-    dhl: 'w-[94%] h-auto max-h-[62%]',
-    orlen: 'w-[86%] h-auto max-h-[76%]',
-    dpd: 'w-[90%] h-auto max-h-[76%]',
-    gls: 'w-[88%] h-auto max-h-[74%]',
-    poczta: 'w-[84%] h-auto max-h-[74%]',
+    inpost: 'w-[86%] h-auto max-h-[74%]',
+    dhl: 'w-[88%] h-auto max-h-[56%]',
+    orlen: 'w-[82%] h-auto max-h-[70%]',
+    dpd: 'w-[86%] h-auto max-h-[72%]',
+    gls: 'w-[84%] h-auto max-h-[68%]',
+    poczta: 'w-[80%] h-auto max-h-[68%]',
   };
 
   return (
