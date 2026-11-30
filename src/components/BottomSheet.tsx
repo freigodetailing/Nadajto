@@ -19,9 +19,9 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
 }) => {
   const sheetRef = useRef<HTMLDivElement>(null);
   const contentScrollRef = useRef<HTMLDivElement>(null);
+  const [isDraggingUI, setIsDraggingUI] = useState(false);
 
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragHeightPx, setDragHeightPx] = useState<number | null>(null);
+  const rafIdRef = useRef<number | null>(null);
 
   const dragMeta = useRef<{
     startY: number;
@@ -30,26 +30,108 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     moved: boolean;
   } | null>(null);
 
+  // Gest przeciągania w dół z wnętrza przewijalnej treści (gdy scrollTop === 0)
+  const contentSwipeMeta = useRef<{
+    startX: number;
+    startY: number;
+    startTime: number;
+    startHeight: number;
+    engaged: boolean;
+    cancelled: boolean;
+  } | null>(null);
+
   const getSnapHeights = useCallback(() => {
     const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-    const navAndSafe = 60 + 16; // ok. 60px BottomNav + ewentualny safe area
+    const navAndSafe = 60 + 16;
     const collapsedH = 74;
-    const halfRatio = hasSelectedPoint ? 0.49 : 0.45;
-    const halfH = Math.max(collapsedH + 160, Math.round(vh * halfRatio));
+    const halfRatio = hasSelectedPoint ? 0.5 : 0.45;
+    const halfH = Math.max(collapsedH + 170, Math.round(vh * halfRatio));
     const fullH = Math.max(halfH + 80, vh - 72 - navAndSafe);
     return { collapsedH, halfH, fullH };
   }, [hasSelectedPoint]);
 
-  // Reset scrolla treści przy zmianie stanu na collapsed lub zmianie punktu
+  const applyLiveHeight = useCallback((px: number | null) => {
+    if (rafIdRef.current !== null) {
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+    const el = sheetRef.current;
+    if (!el) return;
+
+    if (px === null) {
+      el.style.height = '';
+      el.style.transition = '';
+      return;
+    }
+
+    rafIdRef.current = requestAnimationFrame(() => {
+      rafIdRef.current = null;
+      if (sheetRef.current) {
+        sheetRef.current.style.transition = 'none';
+        sheetRef.current.style.height = `${Math.round(px)}px`;
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+      }
+    };
+  }, []);
+
+  // Reset scrolla treści przy zmianie stanu na collapsed
   useEffect(() => {
     if (state === 'collapsed' && contentScrollRef.current) {
       contentScrollRef.current.scrollTop = 0;
     }
   }, [state]);
 
+  const snapFromDrag = useCallback(
+    (startY: number, startTime: number, startHeight: number, clientY: number, moved: boolean) => {
+      applyLiveHeight(null);
+      setIsDraggingUI(false);
+
+      if (!moved) {
+        if (state === 'collapsed') onChangeState('half');
+        else if (state === 'half') onChangeState('full');
+        else onChangeState('half');
+        return;
+      }
+
+      const dy = startY - clientY; // > 0 w górę, < 0 w dół
+      const dt = Math.max(1, Date.now() - startTime);
+      const velocity = dy / dt;
+
+      const { collapsedH, halfH, fullH } = getSnapHeights();
+      const finalHeight = startHeight + dy;
+
+      if (velocity > 0.32) {
+        if (state === 'collapsed') onChangeState('half');
+        else onChangeState('full');
+        return;
+      }
+      if (velocity < -0.32) {
+        if (state === 'full' && !hasSelectedPoint) onChangeState('half');
+        else if (state === 'full' && velocity > -0.75) onChangeState('half');
+        else onChangeState('collapsed');
+        return;
+      }
+
+      const distances: { key: SheetState; d: number }[] = [
+        { key: 'collapsed', d: Math.abs(finalHeight - collapsedH) },
+        { key: 'half', d: Math.abs(finalHeight - halfH) },
+        { key: 'full', d: Math.abs(finalHeight - fullH) },
+      ];
+      distances.sort((a, b) => a.d - b.d);
+      onChangeState(distances[0].key);
+    },
+    [applyLiveHeight, getSnapHeights, hasSelectedPoint, onChangeState, state]
+  );
+
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      // Nie przechwytuj kliknięć w przyciski wewnątrz nagłówka (np. "Zamknij" czy dropdown sortowania)
       const target = e.target as HTMLElement;
       if (target.closest('button, a, input, select, [data-no-drag="true"]')) {
         return;
@@ -64,16 +146,16 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
         startHeight,
         moved: false,
       };
-      setIsDragging(true);
-      setDragHeightPx(startHeight);
+      setIsDraggingUI(true);
+      applyLiveHeight(startHeight);
 
       try {
         e.currentTarget.setPointerCapture(e.pointerId);
       } catch {
-        // Ignore if capture is unsupported
+        // Ignoruj brak obsługi pointer capture
       }
     },
-    [getSnapHeights]
+    [applyLiveHeight, getSnapHeights]
   );
 
   const handlePointerMove = useCallback(
@@ -87,87 +169,123 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
       }
 
       const { collapsedH, fullH } = getSnapHeights();
-      const rawNext = meta.startHeight + dy;
-      const clamped = Math.max(collapsedH - 10, Math.min(fullH + 12, rawNext));
-      setDragHeightPx(clamped);
+      const clamped = Math.max(collapsedH - 8, Math.min(fullH + 12, meta.startHeight + dy));
+      applyLiveHeight(clamped);
     },
-    [getSnapHeights]
-  );
-
-  const finishDrag = useCallback(
-    (clientY: number) => {
-      const meta = dragMeta.current;
-      dragMeta.current = null;
-      setIsDragging(false);
-      setDragHeightPx(null);
-
-      if (!meta) return;
-
-      // Krótkie stuknięcie w uchwyt (bez przeciągania)
-      if (!meta.moved) {
-        if (state === 'collapsed') onChangeState('half');
-        else if (state === 'half') onChangeState(hasSelectedPoint ? 'full' : 'full');
-        else onChangeState('half');
-        return;
-      }
-
-      const dy = meta.startY - clientY;
-      const dt = Math.max(1, Date.now() - meta.startTime);
-      const velocity = dy / dt; // px/ms (>0 w górę, <0 w dół)
-
-      const { collapsedH, halfH, fullH } = getSnapHeights();
-      const finalHeight = meta.startHeight + dy;
-
-      // Szybki gest (flick)
-      if (velocity > 0.35) {
-        if (state === 'collapsed') onChangeState('half');
-        else onChangeState('full');
-        return;
-      }
-      if (velocity < -0.35) {
-        if (state === 'full') onChangeState('half');
-        else onChangeState('collapsed');
-        return;
-      }
-
-      // Snap do najbliższego progu
-      const distances: { key: SheetState; d: number }[] = [
-        { key: 'collapsed', d: Math.abs(finalHeight - collapsedH) },
-        { key: 'half', d: Math.abs(finalHeight - halfH) },
-        { key: 'full', d: Math.abs(finalHeight - fullH) },
-      ];
-      distances.sort((a, b) => a.d - b.d);
-      onChangeState(distances[0].key);
-    },
-    [state, hasSelectedPoint, onChangeState, getSnapHeights]
+    [applyLiveHeight, getSnapHeights]
   );
 
   const handlePointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!dragMeta.current) return;
+      const meta = dragMeta.current;
+      if (!meta) return;
+      dragMeta.current = null;
+
       try {
         if (e.currentTarget.hasPointerCapture(e.pointerId)) {
           e.currentTarget.releasePointerCapture(e.pointerId);
         }
       } catch {
-        // Ignore
+        // Ignoruj
       }
-      finishDrag(e.clientY);
+      snapFromDrag(meta.startY, meta.startTime, meta.startHeight, e.clientY, meta.moved);
     },
-    [finishDrag]
+    [snapFromDrag]
   );
 
   const handlePointerCancel = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!dragMeta.current) return;
-      finishDrag(e.clientY);
+      const meta = dragMeta.current;
+      if (!meta) return;
+      dragMeta.current = null;
+      snapFromDrag(meta.startY, meta.startTime, meta.startHeight, e.clientY, meta.moved);
     },
-    [finishDrag]
+    [snapFromDrag]
+  );
+
+  // Gest szybkiego zsuwania arkusza w dół bezpośrednio z góry listy / karty punktu
+  const handleContentTouchStart = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      if (state === 'collapsed' || e.touches.length !== 1) return;
+      const scrollEl = contentScrollRef.current;
+      if (!scrollEl || scrollEl.scrollTop > 2) return;
+
+      const target = e.target as HTMLElement;
+      if (target.closest('.overflow-x-auto, [data-no-drag="true"], input, textarea, select')) {
+        return;
+      }
+
+      const currentRect = sheetRef.current?.getBoundingClientRect();
+      contentSwipeMeta.current = {
+        startX: e.touches[0].clientX,
+        startY: e.touches[0].clientY,
+        startTime: Date.now(),
+        startHeight: currentRect ? currentRect.height : getSnapHeights().halfH,
+        engaged: false,
+        cancelled: false,
+      };
+    },
+    [getSnapHeights, state]
+  );
+
+  const handleContentTouchMove = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      const swipe = contentSwipeMeta.current;
+      if (!swipe || swipe.cancelled || e.touches.length !== 1) return;
+
+      const touch = e.touches[0];
+      const dx = touch.clientX - swipe.startX;
+      const dy = touch.clientY - swipe.startY; // > 0 oznacza ruch w dół
+
+      if (!swipe.engaged) {
+        if (Math.abs(dx) > 10 && Math.abs(dx) >= Math.abs(dy)) {
+          swipe.cancelled = true;
+          return;
+        }
+        // Ruch w górę oznacza normalne przewijanie zawartości w dół
+        if (dy < -4) {
+          swipe.cancelled = true;
+          return;
+        }
+        const scrollEl = contentScrollRef.current;
+        if (dy > 10 && (!scrollEl || scrollEl.scrollTop <= 1)) {
+          swipe.engaged = true;
+          setIsDraggingUI(true);
+        } else {
+          return;
+        }
+      }
+
+      const { collapsedH, fullH } = getSnapHeights();
+      const nextHeight = Math.max(
+        collapsedH - 8,
+        Math.min(fullH, swipe.startHeight - dy)
+      );
+      applyLiveHeight(nextHeight);
+    },
+    [applyLiveHeight, getSnapHeights]
+  );
+
+  const handleContentTouchEnd = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      const swipe = contentSwipeMeta.current;
+      contentSwipeMeta.current = null;
+      if (!swipe || !swipe.engaged) return;
+
+      const touch = e.changedTouches[0];
+      if (!touch) {
+        applyLiveHeight(null);
+        setIsDraggingUI(false);
+        return;
+      }
+      snapFromDrag(swipe.startY, swipe.startTime, swipe.startHeight, touch.clientY, true);
+    },
+    [applyLiveHeight, snapFromDrag]
   );
 
   const heightClasses: Record<SheetState, string> = {
     collapsed: 'h-[74px]',
-    half: hasSelectedPoint ? 'h-[min(49dvh,420px)]' : 'h-[45dvh]',
+    half: hasSelectedPoint ? 'h-[min(50dvh,430px)]' : 'h-[45dvh]',
     full: 'h-[calc(100dvh-max(env(safe-area-inset-top,0px),12px)-64px-60px-env(safe-area-inset-bottom,0px))]',
   };
 
@@ -175,16 +293,13 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     <section
       ref={sheetRef}
       aria-label="Panel punktów paczkowych"
-      style={
-        isDragging && dragHeightPx !== null
-          ? { height: `${dragHeightPx}px`, transition: 'none' }
-          : undefined
-      }
-      className={`fixed left-0 right-0 z-30 bottom-[calc(60px+env(safe-area-inset-bottom,0px))] bg-white rounded-t-[26px] shadow-[0_-8px_32px_rgba(15,23,42,0.12)] border-t border-slate-200/90 flex flex-col md:hidden ${
-        isDragging ? '' : `transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${heightClasses[state]}`
+      className={`fixed left-0 right-0 z-30 bottom-[calc(60px+env(safe-area-inset-bottom,0px))] bg-white rounded-t-[26px] shadow-[0_-8px_32px_rgba(15,23,42,0.12)] border-t border-slate-200/90 flex flex-col md:hidden will-change-[height] ${
+        isDraggingUI
+          ? ''
+          : `transition-[height] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${heightClasses[state]}`
       }`}
     >
-      {/* Uchwyt przeciągania + nagłówek arkusza (touch-none tylko na uchwycie) */}
+      {/* Uchwyt przeciągania + nagłówek arkusza */}
       <div
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -217,10 +332,14 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
         </div>
       </div>
 
-      {/* Zawartość arkusza — ukryta wizualnie w stanie zwiniętym dla czystości scrolla */}
+      {/* Zawartość arkusza — szybkie natywne przewijanie + gest zsuwania od góry */}
       <div
         ref={contentScrollRef}
-        className={`flex-1 overflow-y-auto overscroll-contain px-3.5 pb-5 ${
+        onTouchStart={handleContentTouchStart}
+        onTouchMove={handleContentTouchMove}
+        onTouchEnd={handleContentTouchEnd}
+        onTouchCancel={handleContentTouchEnd}
+        className={`flex-1 overflow-y-auto overscroll-contain touch-pan-y px-3.5 pb-5 ${
           state === 'collapsed' ? 'pointer-events-none opacity-0' : 'opacity-100 transition-opacity duration-150'
         }`}
       >

@@ -28,8 +28,9 @@ import { BottomNav, MobileTab } from './components/BottomNav';
 import { DatabaseInfoModal } from './components/DatabaseInfoModal';
 import { Toast } from './components/Toast';
 
-import { ParcelPoint, CarrierId, MetaManifest } from './types/parcel';
+import { ParcelPoint, CarrierId, CARRIER_CONFIG, MetaManifest } from './types/parcel';
 import { parcelDataLoader } from './services/dataLoader';
+import { buildSpatialPointGroups } from './services/pointGrouping';
 import {
   getSafeGeolocation,
   saveCachedUserLocation,
@@ -283,6 +284,8 @@ export const App: React.FC = () => {
   const hasAnyActiveFilters =
     activeFeatureFilterCount > 0 || selectedCarriers.length < ALL_CARRIERS.length;
 
+  const favoriteIdSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
+
   // Filtrowanie punktów (typy punktów łączone logicznym LUB przy wyborze kilku)
   const filteredPoints = useMemo(() => {
     const anyKindSelected =
@@ -303,10 +306,15 @@ export const App: React.FC = () => {
       if (featureFilters.only247 && !point.is247) return false;
       if (featureFilters.onlyCard && !point.cardPayment) return false;
       if (featureFilters.onlyLabelFree && !point.labelFree) return false;
-      if (featureFilters.onlyFavorites && !favoriteIds.includes(point.id)) return false;
+      if (featureFilters.onlyFavorites && !favoriteIdSet.has(point.id)) return false;
       return true;
     });
-  }, [allPoints, selectedCarriers, featureFilters, favoriteIds]);
+  }, [allPoints, selectedCarriers, featureFilters, favoriteIdSet]);
+
+  const groupedIndex = useMemo(
+    () => buildSpatialPointGroups(filteredPoints),
+    [filteredPoints]
+  );
 
   const selectedPointDistanceKm = useMemo(() => {
     if (!selectedPoint || !userLocation) return undefined;
@@ -395,12 +403,21 @@ export const App: React.FC = () => {
 
   const stackedPointsForSelected = useMemo(() => {
     if (!selectedPoint) return [];
-    return allPoints.filter(
-      (p) =>
-        Math.abs(p.lat - selectedPoint.lat) < 0.0001 &&
-        Math.abs(p.lng - selectedPoint.lng) < 0.0001
-    );
-  }, [selectedPoint, allPoints]);
+    return groupedIndex.byPointId.get(selectedPoint.id) ?? [];
+  }, [selectedPoint, groupedIndex]);
+
+  const selectedCarrierCount = useMemo(() => {
+    if (stackedPointsForSelected.length <= 1) return 1;
+    return new Set(stackedPointsForSelected.map((p) => p.carrier)).size;
+  }, [stackedPointsForSelected]);
+
+  const handleCloseSelectedPoint = useCallback(() => {
+    setSelectedPoint(null);
+  }, []);
+
+  const handleRefreshFavorites = useCallback(() => {
+    setFavoriteIds(getFavoritePointIds());
+  }, []);
 
   const handleSelectPoint = useCallback((point: ParcelPoint | null) => {
     setSelectedPoint(point);
@@ -562,10 +579,10 @@ export const App: React.FC = () => {
                 sortedPointsWithDistance.find((item) => item.point.id === selectedPoint.id)?.distanceKm
               }
               onSelectPoint={setSelectedPoint}
-              onClose={() => setSelectedPoint(null)}
+              onClose={handleCloseSelectedPoint}
               onNotify={setToastMessage}
-              isFavorite={favoriteIds.includes(selectedPoint.id)}
-              onFavoriteChange={() => setFavoriteIds(getFavoritePointIds())}
+              isFavorite={favoriteIdSet.has(selectedPoint.id)}
+              onFavoriteChange={handleRefreshFavorites}
             />
           </div>
         ) : (
@@ -672,7 +689,7 @@ export const App: React.FC = () => {
                     distanceKm={item.distanceKm}
                     onSelect={handleSelectPoint}
                     onNotify={setToastMessage}
-                    isFavorite={favoriteIds.includes(item.point.id)}
+                    isFavorite={favoriteIdSet.has(item.point.id)}
                   />
                 ))
               )}
@@ -837,6 +854,7 @@ export const App: React.FC = () => {
 
         <MapView
           points={filteredPoints}
+          groupedIndex={groupedIndex}
           selectedPoint={selectedPoint}
           onSelectPoint={handleSelectPoint}
           userLocation={userLocation}
@@ -866,12 +884,15 @@ export const App: React.FC = () => {
           selectedPoint ? (
             <div className="w-full flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-blue-600 shrink-0">
-                  Wybrany punkt
-                </span>
-                {selectedPoint.code && (
-                  <span className="font-mono text-xs font-bold bg-slate-100 text-zinc-800 px-2 py-0.5 rounded-md truncate">
-                    {selectedPoint.code}
+                {selectedCarrierCount > 1 ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-700 truncate">
+                    <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
+                    <span>Wspólny punkt · {selectedCarrierCount} sieci</span>
+                  </span>
+                ) : (
+                  <span className="text-xs font-bold text-zinc-600 truncate">
+                    {CARRIER_CONFIG[selectedPoint.carrier].shortName}
+                    {selectedPoint.code ? ` · ${selectedPoint.code}` : ''}
                   </span>
                 )}
               </div>
@@ -879,7 +900,7 @@ export const App: React.FC = () => {
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setSelectedPoint(null);
+                  handleCloseSelectedPoint();
                 }}
                 aria-label="Zamknij szczegóły punktu"
                 className="hit-expand p-1.5 rounded-xl text-zinc-500 hover:text-zinc-800 hover:bg-slate-100 cursor-pointer shrink-0"
@@ -998,10 +1019,10 @@ export const App: React.FC = () => {
               sortedPointsWithDistance.find((item) => item.point.id === selectedPoint.id)?.distanceKm
             }
             onSelectPoint={setSelectedPoint}
-            onClose={() => setSelectedPoint(null)}
+            onClose={handleCloseSelectedPoint}
             onNotify={setToastMessage}
-            isFavorite={favoriteIds.includes(selectedPoint.id)}
-            onFavoriteChange={() => setFavoriteIds(getFavoritePointIds())}
+            isFavorite={favoriteIdSet.has(selectedPoint.id)}
+            onFavoriteChange={handleRefreshFavorites}
             isMobileModal={true}
           />
         ) : mobileTab === 'favorites' ? (
@@ -1065,7 +1086,7 @@ export const App: React.FC = () => {
                 distanceKm={item.distanceKm}
                 onSelect={handleSelectPoint}
                 onNotify={setToastMessage}
-                isFavorite={favoriteIds.includes(item.point.id)}
+                isFavorite={favoriteIdSet.has(item.point.id)}
               />
             ))}
           </div>

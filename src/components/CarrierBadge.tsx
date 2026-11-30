@@ -9,7 +9,7 @@ interface CarrierBadgeProps {
   className?: string;
 }
 
-export const CarrierBadge: React.FC<CarrierBadgeProps> = ({
+export const CarrierBadge: React.FC<CarrierBadgeProps> = React.memo(({
   carrier,
   size = 'md',
   className = '',
@@ -20,13 +20,13 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = ({
       case 'inpost':
         return (
           <div
-            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#FFCB00] border border-[#E5B700] px-1.5 py-1 shadow-2xs overflow-hidden ${className}`}
+            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#FFCB00] border border-[#E5B700] px-1.5 py-0.5 shadow-2xs overflow-hidden ${className}`}
             title="InPost"
           >
             <img
               src={`${baseUrl}carriers/inpost.svg`}
               alt="InPost"
-              className="w-auto h-6 sm:h-7 max-w-[88%] max-h-[72%] object-contain pointer-events-none"
+              className="w-auto h-6 sm:h-7 max-w-[90%] max-h-[78%] object-contain pointer-events-none"
             />
           </div>
         );
@@ -34,13 +34,13 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = ({
       case 'dhl':
         return (
           <div
-            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#FFCC00] border border-[#E6B800] px-1.5 py-1 shadow-2xs overflow-hidden ${className}`}
+            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#FFCC00] border border-[#E6B800] px-1.5 py-0.5 shadow-2xs overflow-hidden ${className}`}
             title="DHL"
           >
             <img
-              src={`${baseUrl}carriers/dhl.svg`}
+              src={`${baseUrl}carriers/dhl-compact.svg`}
               alt="DHL"
-              className="w-auto h-5 sm:h-5.5 max-w-[88%] max-h-[58%] object-contain pointer-events-none"
+              className="w-auto h-5 sm:h-6 max-w-[90%] max-h-[68%] object-contain pointer-events-none"
             />
           </div>
         );
@@ -48,13 +48,13 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = ({
       case 'orlen':
         return (
           <div
-            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#EB001B] border border-[#C70017] px-1.5 py-1 shadow-2xs overflow-hidden ${className}`}
+            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#EB001B] border border-[#C70017] px-1.5 py-0.5 shadow-2xs overflow-hidden ${className}`}
             title="ORLEN Paczka"
           >
             <img
               src={`${baseUrl}carriers/orlen-pill.svg`}
               alt="ORLEN Paczka"
-              className="w-auto h-6 sm:h-6.5 max-w-[85%] max-h-[70%] object-contain pointer-events-none"
+              className="w-auto h-6 sm:h-6.5 max-w-[86%] max-h-[74%] object-contain pointer-events-none"
             />
           </div>
         );
@@ -62,13 +62,13 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = ({
       case 'dpd':
         return (
           <div
-            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-white border border-zinc-200/90 px-1.5 py-1 shadow-2xs overflow-hidden ${className}`}
+            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-white border border-zinc-200/90 px-1.5 py-0.5 shadow-2xs overflow-hidden ${className}`}
             title="DPD"
           >
             <img
               src={`${baseUrl}carriers/dpd.svg`}
               alt="DPD"
-              className="w-auto h-6 sm:h-6.5 max-w-[86%] max-h-[72%] object-contain pointer-events-none"
+              className="w-auto h-6 sm:h-6.5 max-w-[88%] max-h-[74%] object-contain pointer-events-none"
             />
           </div>
         );
@@ -76,13 +76,13 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = ({
       case 'gls':
         return (
           <div
-            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#002B7F] border border-[#001F5C] px-1.5 py-1 shadow-2xs overflow-hidden ${className}`}
+            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#002B7F] border border-[#001F5C] px-1.5 py-0.5 shadow-2xs overflow-hidden ${className}`}
             title="GLS"
           >
             <img
               src={`${baseUrl}carriers/gls-white.svg`}
               alt="GLS"
-              className="w-auto h-6 sm:h-6.5 max-w-[88%] max-h-[70%] object-contain pointer-events-none"
+              className="w-auto h-6 sm:h-6.5 max-w-[88%] max-h-[72%] object-contain pointer-events-none"
             />
           </div>
         );
@@ -90,14 +90,18 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = ({
       case 'poczta':
         return (
           <div
-            className={`relative flex items-center justify-center select-none shrink-0 w-full h-full rounded-xl bg-[#D0021B] border border-[#A80015] px-1.5 py-1 shadow-2xs overflow-hidden ${className}`}
+            className={`relative flex items-center justify-center gap-1 select-none shrink-0 w-full h-full rounded-xl bg-[#D0021B] border border-[#A80015] px-1.5 py-0.5 shadow-2xs overflow-hidden ${className}`}
             title="Poczta Polska"
           >
             <img
-              src={`${baseUrl}carriers/poczta-white.svg`}
-              alt="Poczta Polska"
-              className="w-auto h-5 sm:h-5.5 max-w-[90%] max-h-[55%] object-contain pointer-events-none"
+              src={`${baseUrl}carriers/poczta-horn.svg`}
+              alt=""
+              aria-hidden="true"
+              className="w-auto h-4 sm:h-4 max-h-[58%] object-contain pointer-events-none shrink-0"
             />
+            <span className="text-[11px] sm:text-xs font-extrabold tracking-tight text-white leading-none">
+              Poczta
+            </span>
           </div>
         );
     }
@@ -107,8 +111,8 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = ({
   const sizeClasses: Record<'sm' | 'md' | 'lg' | 'xl', string> = {
     sm: 'w-6 h-6 rounded-lg p-0.5',
     md: 'w-8 h-8 rounded-xl p-0.5',
-    lg: 'w-12 h-12 rounded-2xl p-1',
-    xl: 'w-14 h-14 rounded-2xl p-1.5',
+    lg: 'w-11 h-11 rounded-xl p-0.5',
+    xl: 'w-12 h-12 rounded-2xl p-1',
   };
 
   const bgClasses: Record<CarrierId, string> = {
@@ -120,26 +124,22 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = ({
     poczta: 'bg-[#D0021B] border border-[#A80015] shadow-2xs',
   };
 
-  // Dopasowanie logo w formacie kwadratowym:
-  // Dla Poczty Polskiej używamy ikonicznej, czystej trąbki pocztowej w bieli (poczta-horn.svg),
-  // dzięki czemu w kwadracie 48x48 symbol jest ogromny, wyrazisty i czytelny z daleka!
   const logoSrc: Record<CarrierId, string> = {
     inpost: `${baseUrl}carriers/inpost.svg`,
-    dhl: `${baseUrl}carriers/dhl.svg`,
-    orlen: `${baseUrl}carriers/orlen.svg`,
+    dhl: `${baseUrl}carriers/dhl-compact.svg`,
+    orlen: `${baseUrl}carriers/orlen-pill.svg`,
     dpd: `${baseUrl}carriers/dpd.svg`,
     gls: `${baseUrl}carriers/gls-white.svg`,
     poczta: `${baseUrl}carriers/poczta-horn.svg`,
   };
 
-  // Specyficzne dopasowanie proporcji dla każdego przewoźnika w kwadracie
   const innerImgClass: Record<CarrierId, string> = {
-    inpost: 'w-[88%] h-auto max-h-[75%]',
-    dhl: 'w-[94%] h-auto max-h-[48%]',
-    orlen: 'w-[84%] h-[84%]',
-    dpd: 'w-[86%] h-auto max-h-[75%]',
-    gls: 'w-[88%] h-auto max-h-[70%]',
-    poczta: 'w-[78%] h-auto max-h-[70%]',
+    inpost: 'w-[92%] h-auto max-h-[80%]',
+    dhl: 'w-[94%] h-auto max-h-[62%]',
+    orlen: 'w-[86%] h-auto max-h-[76%]',
+    dpd: 'w-[90%] h-auto max-h-[76%]',
+    gls: 'w-[88%] h-auto max-h-[74%]',
+    poczta: 'w-[84%] h-auto max-h-[74%]',
   };
 
   return (
@@ -154,4 +154,6 @@ export const CarrierBadge: React.FC<CarrierBadgeProps> = ({
       />
     </div>
   );
-};
+});
+
+CarrierBadge.displayName = 'CarrierBadge';

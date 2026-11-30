@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Footprints, Copy, Check, Heart } from 'lucide-react';
+import { Copy, Check, Heart } from 'lucide-react';
 import { ParcelPoint, CARRIER_CONFIG } from '../types/parcel';
 import { formatPointAddress, copyToClipboard } from '../services/clipboard';
 import { formatDistance } from '../services/geolocation';
@@ -15,7 +15,7 @@ interface PointListItemProps {
   isFavorite?: boolean;
 }
 
-export const PointListItem: React.FC<PointListItemProps> = ({
+export const PointListItem: React.FC<PointListItemProps> = React.memo(({
   point,
   isSelected,
   distanceKm,
@@ -72,9 +72,8 @@ export const PointListItem: React.FC<PointListItemProps> = ({
           </h4>
 
           {distanceKm !== undefined && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-bold tabular-nums shrink-0">
-              <Footprints className="w-3 h-3" aria-hidden="true" />
-              <span>{formatDistance(distanceKm)}</span>
+            <span className="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-bold tabular-nums shrink-0">
+              {formatDistance(distanceKm)}
             </span>
           )}
         </div>
@@ -121,4 +120,6 @@ export const PointListItem: React.FC<PointListItemProps> = ({
       )}
     </div>
   );
-};
+});
+
+PointListItem.displayName = 'PointListItem';
