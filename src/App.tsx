@@ -18,8 +18,6 @@ import {
   Heart,
   ChevronUp,
   RotateCcw,
-  Sun,
-  Moon,
 } from 'lucide-react';
 import { MapView } from './components/MapView';
 import { SearchBar } from './components/SearchBar';
@@ -664,20 +662,6 @@ export const App: React.FC = () => {
 
             <button
               type="button"
-              onClick={toggleDarkTheme}
-              aria-label={isDark ? 'Przełącz na jasny motyw' : 'Przełącz na ciemny motyw'}
-              title={isDark ? 'Jasny motyw' : 'Ciemny motyw'}
-              className="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
-            >
-              {isDark ? (
-                <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
-              ) : (
-                <Moon className="w-4 h-4" aria-hidden="true" />
-              )}
-            </button>
-
-            <button
-              type="button"
               onClick={() => setInfoModalOpen(true)}
               aria-label="Informacje o danych i źródłach"
               title="Informacje o danych"
@@ -943,21 +927,6 @@ export const App: React.FC = () => {
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
               </button>
 
-              {/* Przełącznik ciemnego motywu (Mobile) */}
-              <button
-                type="button"
-                onClick={toggleDarkTheme}
-                aria-label={isDark ? 'Przełącz na jasny motyw' : 'Przełącz na ciemny motyw'}
-                title={isDark ? 'Jasny motyw' : 'Ciemny motyw'}
-                className="flex items-center justify-center w-9 h-9 rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 shadow-xs text-slate-700 dark:text-slate-200 shrink-0 cursor-pointer hover:bg-white dark:hover:bg-slate-800"
-              >
-                {isDark ? (
-                  <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
-                ) : (
-                  <Moon className="w-4 h-4" aria-hidden="true" />
-                )}
-              </button>
-
               {/* Chipy przewoźników */}
               <CarrierFilterChips
                 selectedCarriers={selectedCarriers}
@@ -1030,6 +999,7 @@ export const App: React.FC = () => {
           isLocating={isLocating}
           mobileSheetState={bottomSheetState}
           isDark={isDark}
+          onToggleDark={toggleDarkTheme}
         />
 
         {/* Powiadomienia Toast zakotwiczone wewnątrz obszaru mapy (brak kolizji z panelem bocznym lub chipami) */}

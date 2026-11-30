@@ -10,6 +10,8 @@ import {
   Crosshair,
   Loader2,
   Layers,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { ParcelPoint, CarrierId } from '../types/parcel';
 import {
@@ -49,6 +51,7 @@ interface MapViewProps {
   isLocating?: boolean;
   mobileSheetState?: 'collapsed' | 'half' | 'full';
   isDark?: boolean;
+  onToggleDark?: () => void;
 }
 
 const PIN_W = 48;
@@ -323,6 +326,7 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
   isLocating = false,
   mobileSheetState = 'collapsed',
   isDark = false,
+  onToggleDark,
 }) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -336,9 +340,10 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
   onSelectPointRef.current = onSelectPoint;
   const paddingRef = useRef({ left: leftPadding, bottom: bottomPadding, top: topPadding });
   paddingRef.current = { left: leftPadding, bottom: bottomPadding, top: topPadding };
-  const isDarkRef = useRef(isDark);
-  isDarkRef.current = isDark;
-  const appliedDarkRef = useRef(isDark);
+  const effectiveDarkMap = isDark && !isSatellite;
+  const isDarkRef = useRef(effectiveDarkMap);
+  isDarkRef.current = effectiveDarkMap;
+  const appliedDarkRef = useRef(effectiveDarkMap);
   const isSatelliteRef = useRef(isSatellite);
   isSatelliteRef.current = isSatellite;
   const selectedPointRef = useRef(selectedPoint);
@@ -460,7 +465,7 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
             type: 'raster',
             source: 'esri-satellite-source',
             layout: { visibility: isSatelliteRef.current ? 'visible' : 'none' },
-            paint: { 'raster-opacity': 0.95 },
+            paint: { 'raster-opacity': 1 },
           },
           beforeLabel
         );
@@ -481,14 +486,15 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
     };
   }, []);
 
-  // Przełączanie stylu mapy (Jasny / Ciemny) przy zmianie motywu
+  // Przełączanie stylu mapy (Jasny / Ciemny) — przy widoku satelitarnym zawsze używamy czystej bazy pod satelitę,
+  // aby ciemne warstwy wektorowe nie nawarstwiały się na zdjęcia satelitarne
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapLoaded || appliedDarkRef.current === isDark) return;
-    appliedDarkRef.current = isDark;
+    if (!map || !mapLoaded || appliedDarkRef.current === effectiveDarkMap) return;
+    appliedDarkRef.current = effectiveDarkMap;
 
     const baseUrl = import.meta.env.BASE_URL || '/';
-    const nextStyle = isDark
+    const nextStyle = effectiveDarkMap
       ? 'https://tiles.openfreemap.org/styles/dark'
       : `${baseUrl}style/positron-pl.json`;
 
@@ -523,7 +529,7 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
             type: 'raster',
             source: 'esri-satellite-source',
             layout: { visibility: isSatelliteRef.current ? 'visible' : 'none' },
-            paint: { 'raster-opacity': 0.95 },
+            paint: { 'raster-opacity': 1 },
           },
           beforeLabel
         );
@@ -533,7 +539,7 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
     });
 
     map.setStyle(nextStyle);
-  }, [isDark, mapLoaded]);
+  }, [effectiveDarkMap, mapLoaded]);
 
   // Przełączanie warstwy Satelita / Wektorowa
   useEffect(() => {
@@ -668,8 +674,8 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
           'text-optional': true,
         },
         paint: {
-          'text-color': isDark ? '#E2E8F0' : '#334155',
-          'text-halo-color': isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.92)',
+          'text-color': effectiveDarkMap ? '#E2E8F0' : '#334155',
+          'text-halo-color': effectiveDarkMap ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.92)',
           'text-halo-width': 2.2,
           'text-halo-blur': 0.5,
         },
@@ -751,7 +757,7 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
         map.on('mouseleave', 'unclustered-point-pin', () => (map.getCanvas().style.cursor = ''));
       }
     }
-  }, [activeGroupedIndex, mapLoaded, styleVersion, isDark]);
+  }, [activeGroupedIndex, mapLoaded, styleVersion, effectiveDarkMap]);
 
   // Subtelne wyróżnienie wybranego punktu lub punktu zbiorczego (bez skakania kamery i bez powiększania)
   useEffect(() => {
@@ -951,38 +957,62 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
     <div className="relative w-full h-full overflow-hidden bg-[#e5e7eb] dark:bg-[#0B1120]">
       <div ref={mapContainer} className="w-full h-full" />
 
-      {/* 1. Desktop: Przełącznik Mapa / Satelita (prawy górny róg) */}
-      <div
-        role="group"
-        aria-label="Tryb widoku mapy"
-        className="hidden md:flex absolute top-3.5 right-3.5 z-10 items-center bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-xl p-1 shadow-sm border border-slate-200/85 dark:border-slate-700/85 text-xs font-semibold pointer-events-auto"
-      >
-        <button
-          type="button"
-          onClick={() => setIsSatellite(false)}
-          aria-pressed={!isSatellite}
-          className={`h-8 px-3 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-            !isSatellite
-              ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300'
-              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
+      {/* 1. Desktop: Przełącznik motywu bezpośrednio nad przełącznikiem Mapa / Satelita (prawy górny róg) */}
+      <div className="hidden md:flex flex-col items-end gap-2 absolute top-3.5 right-3.5 z-10 pointer-events-none">
+        {onToggleDark && (
+          <button
+            type="button"
+            onClick={onToggleDark}
+            aria-label={isDark ? 'Przełącz na jasny motyw' : 'Przełącz na ciemny motyw'}
+            title={isDark ? 'Jasny motyw' : 'Ciemny motyw'}
+            className="pointer-events-auto h-9 px-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md hover:bg-white dark:hover:bg-slate-800 rounded-xl shadow-sm border border-slate-200/85 dark:border-slate-700/85 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            {isDark ? (
+              <>
+                <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                <span>Jasny</span>
+              </>
+            ) : (
+              <>
+                <Moon className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+                <span>Ciemny</span>
+              </>
+            )}
+          </button>
+        )}
+
+        <div
+          role="group"
+          aria-label="Tryb widoku mapy"
+          className="flex items-center bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-xl p-1 shadow-sm border border-slate-200/85 dark:border-slate-700/85 text-xs font-semibold pointer-events-auto"
         >
-          <MapIcon className="w-3.5 h-3.5 stroke-[1.8]" aria-hidden="true" />
-          <span>Mapa</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setIsSatellite(true)}
-          aria-pressed={isSatellite}
-          className={`h-8 px-3 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-            isSatellite
-              ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300'
-              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
-          <Globe className="w-3.5 h-3.5 stroke-[1.8]" aria-hidden="true" />
-          <span>Satelita</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setIsSatellite(false)}
+            aria-pressed={!isSatellite}
+            className={`h-8 px-3 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+              !isSatellite
+                ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <MapIcon className="w-3.5 h-3.5 stroke-[1.8]" aria-hidden="true" />
+            <span>Mapa</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsSatellite(true)}
+            aria-pressed={isSatellite}
+            className={`h-8 px-3 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+              isSatellite
+                ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Globe className="w-3.5 h-3.5 stroke-[1.8]" aria-hidden="true" />
+            <span>Satelita</span>
+          </button>
+        </div>
       </div>
 
       {/* 2. Desktop: Szybki przycisk GPS nad kontrolkami zoomu w prawym dolnym rogu */}
@@ -1026,6 +1056,22 @@ export const MapView: React.FC<MapViewProps> = React.memo(({
               : 'calc(60px + 74px + 12px + env(safe-area-inset-bottom, 0px))',
         }}
       >
+        {onToggleDark && (
+          <button
+            type="button"
+            onClick={onToggleDark}
+            aria-label={isDark ? 'Przełącz na jasny motyw' : 'Przełącz na ciemny motyw'}
+            title={isDark ? 'Jasny motyw' : 'Ciemny motyw'}
+            className="touch-target w-11 h-11 bg-white/96 dark:bg-slate-900/95 backdrop-blur-md text-slate-700 dark:text-slate-200 border border-slate-200/85 dark:border-slate-700/85 hover:bg-white dark:hover:bg-slate-800 rounded-xl shadow-[0_4px_16px_rgba(15,23,42,0.12)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.45)] flex items-center justify-center transition-colors cursor-pointer"
+          >
+            {isDark ? (
+              <Sun className="w-5 h-5 text-amber-400" aria-hidden="true" />
+            ) : (
+              <Moon className="w-5 h-5" aria-hidden="true" />
+            )}
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => setIsSatellite((prev) => !prev)}
