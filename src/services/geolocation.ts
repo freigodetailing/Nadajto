@@ -21,36 +21,110 @@ function isInPoland(lat: number, lng: number): boolean {
 }
 
 /**
+ * Pobiera najdokładniejszą próbkę GPS przez watchPosition w krótkim oknie (do ~2,2 s),
+ * natychmiast kończąc przy precyzji <= 18 m. Unika zwrócenia pierwszego grubego fixa z Wi-Fi/BTS.
+ */
+function sampleAccuratePosition(maxWaitMs = 6000, refineWindowMs = 2200): Promise<GeolocationState> {
+  return new Promise<GeolocationState>((resolve, reject) => {
+    let best: GeolocationState | null = null;
+    let settled = false;
+    let refineTimer: ReturnType<typeof setTimeout> | null = null;
+    let hardTimer: ReturnType<typeof setTimeout> | null = null;
+    let watchId = -1;
+
+    const cleanup = () => {
+      if (refineTimer !== null) clearTimeout(refineTimer);
+      if (hardTimer !== null) clearTimeout(hardTimer);
+      if (watchId !== -1) navigator.geolocation.clearWatch(watchId);
+    };
+
+    const finishWithBest = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (best) resolve(best);
+      else reject(new Error('Przekroczono czas oczekiwania na sygnał GPS.'));
+    };
+
+    hardTimer = setTimeout(finishWithBest, maxWaitMs);
+
+    watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (settled) return;
+        const candidate: GeolocationState = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: Math.max(1, Math.round(pos.coords.accuracy || 15)),
+        };
+
+        if (!best || candidate.accuracy < best.accuracy) {
+          best = candidate;
+        }
+
+        // Mamy precyzyjny sygnał satelitarny (<= 18 m) — kończymy natychmiast
+        if (candidate.accuracy <= 18) {
+          finishWithBest();
+          return;
+        }
+
+        // Pierwsza próbka jest słabsza (np. Wi-Fi/sieć) — dajemy chipowi GPS chwilę na doprecyzowanie
+        if (refineTimer === null) {
+          refineTimer = setTimeout(finishWithBest, refineWindowMs);
+        }
+      },
+      (err) => {
+        if (settled) return;
+        // Jeśli mamy już jakąkolwiek próbkę (np. przed timeoutem), użyj jej zamiast błędu
+        if (best && err.code !== 1) {
+          finishWithBest();
+          return;
+        }
+        settled = true;
+        cleanup();
+        reject(err);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: maxWaitMs,
+        maximumAge: 0,
+      }
+    );
+  });
+}
+
+/**
  * Bezpieczne pobieranie geolokalizacji w przeglądarce o najwyższej dostępnej precyzji:
  * ZGODNIE Z AGENTS.md (Reguła 6):
  * - NIGDY timeout: Infinity (wywołuje błąd w Safari)
  * - Dwustopniowa próba: enableHighAccuracy: true -> false
- * - Świeży odczyt z czujnika (maksymalnie krótki cache, by wykluczyć przestarzałe pozycje)
+ * - Dla forceFresh: wielopróbkowe doprecyzowanie GPS z maximumAge: 0
  */
 export async function getSafeGeolocation(options?: { forceFresh?: boolean }): Promise<GeolocationState> {
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
     throw new Error('Twoja przeglądarka nie obsługuje geolokalizacji.');
   }
 
-  // Etap 1: natychmiastowy odczyt GPS o wysokiej dokładności
+  // Etap 1: odczyt GPS o wysokiej dokładności
   try {
-    const state = await new Promise<GeolocationState>((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          resolve({
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-            accuracy: Math.round(pos.coords.accuracy || 10),
-          });
-        },
-        (err) => reject(err),
-        {
-          enableHighAccuracy: true,
-          timeout: 4500,
-          maximumAge: options?.forceFresh ? 15000 : 30000,
-        }
-      );
-    });
+    const state = options?.forceFresh
+      ? await sampleAccuratePosition(6000, 2200)
+      : await new Promise<GeolocationState>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              resolve({
+                lat: pos.coords.latitude,
+                lng: pos.coords.longitude,
+                accuracy: Math.max(1, Math.round(pos.coords.accuracy || 15)),
+              });
+            },
+            (err) => reject(err),
+            {
+              enableHighAccuracy: true,
+              timeout: 5000,
+              maximumAge: 10000,
+            }
+          );
+        });
 
     if (!isInPoland(state.lat, state.lng)) {
       throw new Error('Twoja lokalizacja znajduje się poza terytorium Polski. Wpisz polskie miasto w wyszukiwarce.');
@@ -72,7 +146,7 @@ export async function getSafeGeolocation(options?: { forceFresh?: boolean }): Pr
           resolve({
             lat: pos.coords.latitude,
             lng: pos.coords.longitude,
-            accuracy: Math.round(pos.coords.accuracy || 45),
+            accuracy: Math.max(1, Math.round(pos.coords.accuracy || 45)),
           });
         },
         () => {
@@ -81,7 +155,7 @@ export async function getSafeGeolocation(options?: { forceFresh?: boolean }): Pr
         {
           enableHighAccuracy: false,
           timeout: 5000,
-          maximumAge: 60000,
+          maximumAge: 30000,
         }
       );
     });
@@ -121,7 +195,7 @@ export function watchUserLocation(
     {
       enableHighAccuracy: true,
       timeout: 10000,
-      maximumAge: 3000,
+      maximumAge: 0,
     }
   );
   return () => navigator.geolocation.clearWatch(watchId);
@@ -170,6 +244,7 @@ export function formatWalkingTime(distanceKm: number): string {
 }
 
 const USER_LOC_CACHE_KEY = 'paczkomapa_last_location';
+const USER_LOC_MAX_AGE_MS = 2 * 60 * 60 * 1000; // 2 godziny
 
 /**
  * Pobiera zapisaną wcześniej lokalizację użytkownika (błyskawiczny start bez opóźnień)
@@ -180,6 +255,12 @@ export function getCachedUserLocation(): GeolocationState | null {
     const raw = localStorage.getItem(USER_LOC_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
+    if (
+      typeof parsed?.savedAt === 'number' &&
+      Date.now() - parsed.savedAt > USER_LOC_MAX_AGE_MS
+    ) {
+      return null;
+    }
     if (
       typeof parsed?.lat === 'number' &&
       typeof parsed?.lng === 'number' &&

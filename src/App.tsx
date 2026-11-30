@@ -190,7 +190,13 @@ export const App: React.FC = () => {
       setUserLocation((prev) => {
         if (!prev) return newLoc;
         const dist = Math.hypot(newLoc.lat - prev.lat, newLoc.lng - prev.lng) * 111000;
-        if (dist > 3 || (newLoc.accuracy && (!prev.accuracy || newLoc.accuracy < prev.accuracy))) {
+        // Odrzucaj gruby szum sieciowy (np. BTS/Wi-Fi ±400m), gdy mamy już precyzyjny GPS
+        if (prev.accuracy && prev.accuracy <= 35 && newLoc.accuracy > 80 && dist < newLoc.accuracy) {
+          return prev;
+        }
+        // Zaktualizuj tylko przy realnym ruchu lub wyraźnie lepszej dokładności
+        const betterAccuracy = newLoc.accuracy && (!prev.accuracy || newLoc.accuracy < prev.accuracy * 0.8);
+        if (dist > 6 || betterAccuracy) {
           saveCachedUserLocation(newLoc.lat, newLoc.lng, newLoc.accuracy);
           return newLoc;
         }
