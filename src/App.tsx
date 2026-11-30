@@ -522,11 +522,14 @@ export const App: React.FC = () => {
         {/* Górna belka panelu z logo, wyborem miasta i przyciskami narzędzi */}
         <div className="px-4 py-3 border-b border-slate-200/80 flex items-center justify-between gap-2 bg-white shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
-              <MapPin className="w-4.5 h-4.5 stroke-[2.2]" aria-hidden="true" />
-            </div>
+            <img
+              src={`${import.meta.env.BASE_URL}icon.svg`}
+              alt=""
+              aria-hidden="true"
+              className="w-9 h-9 rounded-xl shrink-0 select-none"
+            />
             <span className="font-bold text-base tracking-tight text-slate-900 truncate">
-              PaczkoMapa
+              Nadaj<span className="text-blue-600">.to</span>
             </span>
           </div>
 
