@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-10T17:56:01.839Z",
-  "totalPoints": 155885,
+  "updatedAt": "2026-12-11T19:15:52.924Z",
+  "totalPoints": 155897,
   "carrierCounts": {
-    "inpost": 33364,
-    "dpd": 34781,
-    "dhl": 24433,
-    "gls": 26374,
-    "poczta": 23728,
-    "orlen": 13205
+    "inpost": 33369,
+    "dpd": 34789,
+    "dhl": 24451,
+    "gls": 26342,
+    "poczta": 23748,
+    "orlen": 13198
   },
   "sources": {
     "inpost": "official_api",
